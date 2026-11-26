@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.autonomo;
+package org.firstinspires.ftc.teamcode.opmodes.autonomo;
 
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
@@ -15,11 +15,23 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "AutoPath", group = "Autonomous")
+@Autonomous(name = "AutoKabuto01", group = "Autonomous")
 public class AutoKabuto01 extends LinearOpMode {
+
+    private DcMotor lancador;
+    private DcMotor intakeExterno;
+    private Servo intakeInterno;
+
+    private double forcaTiro;
+
+    private ElapsedTime cronometro = new ElapsedTime();
+    private double tempo = 3;
 
     private Follower follower;
 
@@ -56,6 +68,10 @@ public class AutoKabuto01 extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+        lancador = hardwareMap.get(DcMotor.class, "lancador");
+        intakeExterno = hardwareMap.get(DcMotor.class, "intakeExterno");
+        intakeInterno = hardwareMap.get(Servo.class, "intakeInterno");
+
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -79,5 +95,44 @@ public class AutoKabuto01 extends LinearOpMode {
 
             telemetry.update();
         }
+
+        Command lancadorCommand = Command.build()
+                .setStart(() -> {
+                    if(lancador.getPower() != .2){
+                        lancador.setPower(.2);
+                    }
+                })
+                .setExecute(() -> {
+                    if(follower.pose().x() <= 60){
+                        forcaTiro = .75;
+                    }
+                    else {
+                        forcaTiro = .75;
+                    }
+
+                    if(lancador.getPower() == forcaTiro){
+                        intakeInterno.setPosition(1);
+                    }
+                })
+                .setDone(() -> {
+                    //Sensor cor condição
+                    return true;
+                })
+                .setEnd(endCondition -> {
+                    intakeInterno.setPosition(0);
+                    lancador.setPower(.2);
+                });
     }
+
+    Command IntakeCommand = Command.build()
+            .setStart(() -> {
+                cronometro.reset();
+                intakeExterno.setPower(1);
+            })
+            .setDone(() -> {
+                return cronometro.seconds() >= tempo;
+            })
+            .setEnd(endCondition -> {
+                intakeExterno.setPower(0);
+            });
 }

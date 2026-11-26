@@ -25,10 +25,10 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 public class Constants {
 
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("FrenteEsquerda");
-        c.frontRightName.set("FrenteDireita");
-        c.backLeftName.set("TrasEsquerda");
-        c.backRightName.set("TrasDireita");
+        c.frontLeftName.set("F-E");
+        c.frontRightName.set("F-D");
+        c.backLeftName.set("T-E");
+        c.backRightName.set("T-D");
         c.frontLeftDirection.set(DcMotorSimple.Direction.FORWARD);
         c.frontRightDirection.set(DcMotorSimple.Direction.REVERSE);
         c.backLeftDirection.set(DcMotorSimple.Direction.FORWARD);

@@ -1,10 +1,11 @@
-package org.firstinspires.ftc.teamcode.TeleOp;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testesAntigos;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.ColorSensor;
 
-@TeleOp(name = "TT-Sensor", group = "TESTE")
+@Disabled
+//@TeleOp(name = "TT-Sensor", group = "TESTE")
 public class testesensor extends LinearOpMode {
 
     ColorSensor sensor;

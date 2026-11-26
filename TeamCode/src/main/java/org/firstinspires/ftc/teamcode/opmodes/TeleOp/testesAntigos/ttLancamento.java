@@ -1,11 +1,12 @@
-package org.firstinspires.ftc.teamcode.TeleOp;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testesAntigos;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.Servo;
 
-@TeleOp(name = "TT-Lancamento", group = "TESTE")
+@Disabled
+//@TeleOp(name = "TT-Lancamento", group = "TESTE")
 public class ttLancamento extends OpMode {
 
     Servo servo;

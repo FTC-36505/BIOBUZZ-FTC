@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.autonomo;
+package org.firstinspires.ftc.teamcode.opmodes.autonomo;
 
 import com.pedropathing.api.Paths;
 
