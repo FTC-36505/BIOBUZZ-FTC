@@ -23,6 +23,10 @@ public class TorretaConstantes {
     // Ângulo onde ela descansa (0 = frente do robô, onde fica o intake)
     public static double ANGULO_DESCANSO_GRAUS = 0;
 
+    // Heading do robô na hora do RESET DA POSE no canto (graus): 0, 90, 180 ou 270.
+    // É para onde a frente do robô aponta no campo quando você aperta o reset.
+    public static double HEADING_RESET_GRAUS = 0;
+
     // ===================== LIMITES DE GIRO (cabos) =====================
     // O limite físico é 180. Deixei 175 de folga. Se quiser, suba para 178.
     public static double LIMITE_MIN_GRAUS = -175;
@@ -43,7 +47,7 @@ public class TorretaConstantes {
     public static double I_MAX_POTENCIA = 0.15;  // limite da potência do I
 
     public static double ZONA_MORTA_GRAUS = 0.1;
-    public static double POTENCIA_MAX = .6;     // começa baixo nos primeiros testes
+    public static double POTENCIA_MAX = 0.5;     // começa baixo nos primeiros testes
 
     public static double FILTRO_VELOCIDADE_ALFA = 0.5;
     public static double FF_FILTRO_ALFA = 0.5;
@@ -63,7 +67,7 @@ public class TorretaConstantes {
     public static double MANUAL_VEL_GRAUS_S = 90;   // velocidade do ângulo manual com o analógico (graus por segundo)
 
     // ===================== ATIRAR ANDANDO =====================
-    public static boolean ATIRAR_ANDANDO = false;   // liga/desliga no TeleOp com o clique do analógico esquerdo (gamepad 1)
+    public static boolean ATIRAR_ANDANDO = false;   // liga/desliga no TeleOp com o RIGHT_BUMPER (gamepad 1)
     public static double ATRASO_TRANSFERENCIA_S = 0.3;  // tempo entre "mandar atirar" e a bola sair
     // Tempo de voo da bola por distância. ESTES VALORES SÃO DE EXEMPLO: PRECISAM SER MEDIDOS NO SEU ROBÔ.
     // As distâncias precisam estar em ordem crescente.

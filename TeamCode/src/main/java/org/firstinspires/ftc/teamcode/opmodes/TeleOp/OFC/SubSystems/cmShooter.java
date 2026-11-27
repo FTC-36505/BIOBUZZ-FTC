@@ -19,30 +19,24 @@ public class cmShooter {
     double pw = .75;
     boolean add = false, rmv = false;
 
-    public void shooter(Gamepad gamepad2) {
-        if (gamepad2.dpad_up && !add) pw += .05;
-        else if (gamepad2.dpad_down && !rmv) pw -= .05;
-
-        add = gamepad2.dpad_up;
-        rmv = gamepad2.dpad_down;
-
-        if (gamepad2.right_bumper) shoot.setPower(pw);
+    public void shooter(Gamepad gamepad1) {
+        if (gamepad1.left_trigger >= .2) shoot.setPower(pw);
         else shoot.setPower(.3);
     }
 
-    public void cmShoot(Gamepad gamepad2) {
-        if (gamepad2.a) {
+    public void cmShoot(Gamepad gamepad1) {
+        if (gamepad1.a) {
+            compressao.setPosition(.45);
             intakeInterno.setPower(1);
             servoInterno.setPower(-1);
-            compressao.setPosition(.45);
-        } else if (gamepad2.b) {
+        } else if (gamepad1.b) {
             intakeInterno.setPower(-1);
             servoInterno.setPower(1);
         }
         else {
             intakeInterno.setPower(.2);
             servoInterno.setPower(-.2);
-            compressao.setPosition(.2);
+            compressao.setPosition(.65);
         }
     }
 

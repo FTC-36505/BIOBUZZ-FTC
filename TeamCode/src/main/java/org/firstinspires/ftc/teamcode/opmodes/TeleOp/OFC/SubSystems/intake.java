@@ -8,17 +8,17 @@ public class intake {
 
     DcMotor intakeEx;
 
-    public void intak(Gamepad gamepad1) {
-        if (gamepad1.right_bumper) intakeEx.setPower(1);
-        else if (gamepad1.a) intakeEx.setPower(-1);
-        else if (gamepad1.b) intakeEx.setPower(0);
+    public void intak(Gamepad gamepad2) {
+        if (gamepad2.right_bumper) intakeEx.setPower(1);
+        else if (gamepad2.a) intakeEx.setPower(-1);
+        else if (gamepad2.b) intakeEx.setPower(0);
     }
 
     public void inin(HardwareMap hardwareMap) {
         intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
     }
 
-    public void roda(Gamepad gamepad1) {
-        intak(gamepad1);
+    public void roda(Gamepad gamepad2) {
+        intak(gamepad2);
     }
 }

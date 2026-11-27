@@ -4,10 +4,10 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.cmShooter;
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.intake;
-import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.testes.turretCadu;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.TorretaTeleOp;
 
 @TeleOp(name = "FullBot", group = "Tuning")
-public class FullBot extends turretCadu {
+public class FullBot extends TorretaTeleOp {
 
     cmShooter cms = new cmShooter();
     intake intkk = new intake();
@@ -21,8 +21,8 @@ public class FullBot extends turretCadu {
 
     @Override
     protected void subsistemas() {
-        cms.roda(gamepad2);
-        intkk.roda(gamepad1);
+        cms.roda(gamepad1);
+        intkk.roda(gamepad2);
     }
 
     @Override
