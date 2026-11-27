@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.testes;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -32,7 +32,7 @@ public class Torreta {
 
     static final double KP = 1.5;
     static final double KD = 0.05;
-    static final double POTENCIA_MAX = 0.5;
+    static final double POTENCIA_MAX = 1;
 
     // Pontos de mira (polegadas)
     static final double AZUL_NECTAR_X = 84.55, AZUL_NECTAR_Y = 82.25;

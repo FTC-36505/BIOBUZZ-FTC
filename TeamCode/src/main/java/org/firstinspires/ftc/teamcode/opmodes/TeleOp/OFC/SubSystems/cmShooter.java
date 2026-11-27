@@ -9,6 +9,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+
 public class cmShooter {
 
     DcMotor shoot, intakeInterno;
@@ -26,6 +27,7 @@ public class cmShooter {
         rmv = gamepad2.dpad_down;
 
         if (gamepad2.right_bumper) shoot.setPower(pw);
+        else shoot.setPower(.3);
     }
 
     public void cmShoot(Gamepad gamepad2) {

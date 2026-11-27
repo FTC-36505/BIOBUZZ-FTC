@@ -11,6 +11,7 @@ public class intake {
     public void intak(Gamepad gamepad1) {
         if (gamepad1.right_bumper) intakeEx.setPower(1);
         else if (gamepad1.a) intakeEx.setPower(-1);
+        else if (gamepad1.b) intakeEx.setPower(0);
     }
 
     public void inin(HardwareMap hardwareMap) {

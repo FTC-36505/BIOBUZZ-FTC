@@ -1,16 +1,32 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC;
 
-import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-public class FullBot extends OpMode {
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.cmShooter;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.intake;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.testes.turretCadu;
+
+@TeleOp(name = "FullBot", group = "Tuning")
+public class FullBot extends turretCadu {
+
+    cmShooter cms = new cmShooter();
+    intake intkk = new intake();
 
     @Override
     public void init() {
-
+        super.init();
+        cms.inin(hardwareMap);
+        intkk.inin(hardwareMap);
     }
 
     @Override
-    public void loop() {
+    protected void subsistemas() {
+        cms.roda(gamepad2);
+        intkk.roda(gamepad1);
+    }
 
+    @Override
+    protected void telemetriaExtra() {
+        cms.telemtria(telemetry);
     }
 }
