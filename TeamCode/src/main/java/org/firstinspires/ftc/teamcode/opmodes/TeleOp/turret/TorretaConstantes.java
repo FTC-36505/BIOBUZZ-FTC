@@ -13,8 +13,9 @@ public class TorretaConstantes {
     public static double RELACAO = 75.0 / 25.0;    // dentes da torreta / dentes do motor
 
     // ===================== GEOMETRIA =====================
-    // Posição do eixo da torreta em relação ao centro do robô (polegadas). 0 = bem no meio.
-    public static double EIXO_FRENTE = 0;
+    // Posição do eixo da torreta em relação ao CENTRO DO CHASSI (polegadas), medida no CAD:
+    // 12.339 mm à frente do centro (0.486 pol) e centrada nas laterais.
+    public static double EIXO_FRENTE = 0.486;
     public static double EIXO_ESQUERDA = 0;
 
     // Desvio fixo da mira (graus). Se ela sempre aponta uns graus pro lado, corrija aqui.
@@ -23,12 +24,9 @@ public class TorretaConstantes {
     // Ângulo onde ela descansa (0 = frente do robô, onde fica o intake)
     public static double ANGULO_DESCANSO_GRAUS = 0;
 
-    // Heading do robô na hora do RESET DA POSE no canto (graus): 0, 90, 180 ou 270.
-    // É para onde a frente do robô aponta no campo quando você aperta o reset.
-    public static double HEADING_RESET_GRAUS = 0;
-
     // ===================== LIMITES DE GIRO (cabos) =====================
-    // O limite físico é 180. Deixei 175 de folga. Se quiser, suba para 178.
+    // Com a torreta em 0 ela aponta para a FRENTE do robô (onde fica o intake).
+    // O limite físico é 180 graus para cada lado. Deixei 175 de folga. Se quiser, suba para 178.
     public static double LIMITE_MIN_GRAUS = -175;
     public static double LIMITE_MAX_GRAUS = 175;
 
@@ -47,7 +45,7 @@ public class TorretaConstantes {
     public static double I_MAX_POTENCIA = 0.15;  // limite da potência do I
 
     public static double ZONA_MORTA_GRAUS = 0.1;
-    public static double POTENCIA_MAX = 0.5;     // começa baixo nos primeiros testes
+    public static double POTENCIA_MAX = 1;       // você usa 1. No PRIMEIRO teste com a torreta nova, use 0.4
 
     public static double FILTRO_VELOCIDADE_ALFA = 0.5;
     public static double FF_FILTRO_ALFA = 0.5;
@@ -62,6 +60,11 @@ public class TorretaConstantes {
     public static double TRAVA_VEL_GRAUS_S = 5;     // ...e quase sem se mover...
     public static double TRAVA_TEMPO_S = 0.5;       // ...por este tempo = travada
     public static double TRAVA_ESPERA_S = 1.0;      // espera isso antes de tentar de novo
+
+    // ===================== POSE ENTRE AUTO E TELEOP =====================
+    // A pose salva pelo auto só vale se for mais recente que isso (segundos).
+    // Evita usar uma pose velha de um teste anterior.
+    public static double POSE_SALVA_VALIDADE_S = 120;
 
     // ===================== MANUAL =====================
     public static double MANUAL_VEL_GRAUS_S = 90;   // velocidade do ângulo manual com o analógico (graus por segundo)

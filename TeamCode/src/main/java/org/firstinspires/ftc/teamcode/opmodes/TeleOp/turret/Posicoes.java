@@ -2,34 +2,49 @@ package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
 
 import com.pedropathing.math.Pose;
 
-/** Poses de partida do robô (mesmo referencial dos autônomos). Usada pelo auto e pelo TeleOp. */
+/**
+ * Poses do robô no campo (referencial do Pedro Pathing, polegadas, campo de 141.5 x 141.5).
+ *   heading 0 = direita, 90 = cima, 180 = esquerda, 270 = baixo (anti-horário é positivo).
+ * Usada pelo auto e pelo TeleOp. A pose é sempre a do CENTRO DO CHASSI (o centro das 4 mecanum).
+ */
 public class Posicoes {
 
-    // ---- Partidas dos autônomos (mantidas) ----
-    // VERMELHA (heading 180)
-    static final Pose VERM_LADO_NECTAR = new Pose(61.8, 8.4, Math.toRadians(180));
-    static final Pose VERM_OUTRO_LADO  = new Pose(61.8, 133.1, Math.toRadians(180));
+    // ---- Partidas dos autônomos (todas viradas para a hive) ----
+    // VERMELHA
+    static final Pose VERM_LADO_NECTAR = new Pose(57.58, 58.53, Math.toRadians(90));
+    static final Pose VERM_OUTRO_LADO  = new Pose(58.0, 83.2, Math.toRadians(270));
+    // AZUL
+    static final Pose AZUL_LADO_NECTAR = new Pose(84.1, 83.0, Math.toRadians(270));
+    static final Pose AZUL_OUTRO_LADO  = new Pose(84.1, 58.2, Math.toRadians(90));
 
-    // AZUL (heading 0)
-    static final Pose AZUL_LADO_NECTAR = new Pose(79.2, 132.9, Math.toRadians(0));
-    static final Pose AZUL_OUTRO_LADO  = new Pose(79.2, 8.4, Math.toRadians(0));
+    // ---- Reset do TeleOp: UM ponto por aliança (canto da arena) ----
+    // Medidas do robô, do centro do chassi até a borda mais externa (mm):
+    //   lateral: 198 (396 / 2) | traseira: 134.9 (rente ao chassi) | frente: 230.1 (com a rampa do intake)
+    static final double CAMPO_POL = 141.5;
+    static final double LATERAL_POL = 198.0 / 25.4;
+    static final double TRASEIRA_POL = 134.9 / 25.4;
 
-    // ---- Pontos de RESET do TeleOp (canto da arena) ----
-    public static final Pose RESET_VERMELHO = new Pose(9.5, 9.0, Math.toRadians(90));
-    public static final Pose RESET_AZUL     = new Pose(132.7, 132.7, Math.toRadians(270));
+    // VERMELHA: canto superior esquerdo, virado para baixo (270°).
+    //   Lado direito do robô na parede x = 0 e traseira na parede y = 141.5.
+    public static final Pose RESET_VERMELHO =
+            new Pose(LATERAL_POL, CAMPO_POL - TRASEIRA_POL, Math.toRadians(270));
+    // AZUL: canto inferior direito, virado para cima (90°).
+    //   Lado direito do robô na parede x = 141.5 e traseira na parede y = 0.
+    public static final Pose RESET_AZUL =
+            new Pose(CAMPO_POL - LATERAL_POL, TRASEIRA_POL, Math.toRadians(90));
 
-    /** lado: 0 = lado do nectar, 1 = outro lado */
+    /** lado: 0 = lado do nectar, 1 = outro lado (partidas dos autônomos) */
     public static Pose partida(boolean azul, int lado) {
         if (azul) return lado == 0 ? AZUL_LADO_NECTAR : AZUL_OUTRO_LADO;
         return lado == 0 ? VERM_LADO_NECTAR : VERM_OUTRO_LADO;
     }
 
-    /** Ponto de reset do TeleOp (canto da arena). */
+    /** Ponto de reset do TeleOp (canto da arena). Um por aliança. */
     public static Pose reset(boolean azul) {
         return azul ? RESET_AZUL : RESET_VERMELHO;
     }
 
-    /** Heading que conta como "frente do campo" no field centric: o mesmo do reset. */
+    /** Heading que conta como "frente do campo" no field centric: o mesmo do reset (270 vermelha, 90 azul). */
     public static double frenteDoCampo(boolean azul) {
         return reset(azul).heading();
     }

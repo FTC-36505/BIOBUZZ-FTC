@@ -329,6 +329,8 @@ public class TorretaMotor {
 
     public void adicionarTelemetria(Telemetry t) {
         t.addData("Torreta estado", estado);
+        t.addData("Torreta estado pedido", estadoPedido);
+        t.addData("Torreta recuperando (travou antes)", recuperando);
         t.addData("Torreta apontada", isApontada());
         t.addData("Distância até o alvo (in)", distancia);
         t.addData("Alcançável", isAlcancavel());

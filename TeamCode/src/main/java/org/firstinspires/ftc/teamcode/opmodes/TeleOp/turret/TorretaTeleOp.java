@@ -14,6 +14,11 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 /**
  * TORRETA (mira por odometria) + FIELD CENTRIC
  *
+ * DE ONDE VEM A POSE DO ROBÔ:
+ *   1. Se o auto salvou a pose (PoseSalva) há pouco tempo, o TeleOp CONTINUA DELA. Não precisa resetar.
+ *   2. Senão, a torreta fica em MANUAL até você resetar no canto (clique do analógico esquerdo).
+ *   O reset usa UM ponto por aliança (Posicoes.RESET_VERMELHO / RESET_AZUL).
+ *
  * GAMEPAD 2 = PILOTO DAS RODAS
  *   analógico esquerdo = anda | analógico direito X = gira
  *   OPTIONS            = redefine a "frente" do field centric para onde o robô está virado
@@ -22,18 +27,17 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   SÓ NO INIT:
  *     Y             = define o zero da torreta (alinhe para a FRENTE do robô antes)
  *     X / B         = aliança AZUL / VERMELHA
+ *     A             = usar / não usar a pose salva pelo auto (se existir)
  *   INIT e RUN:
- *     D-pad esq/dir = canto do reset: lado do nectar / outro lado
  *     BACK          = alvo AUTOMÁTICO (mais próximo) <-> alvo MANUAL (D-pad cima/baixo)
  *     D-pad cima    = (alvo manual) nectar | D-pad baixo = (alvo manual) outro lado da hive
  *     RIGHT_BUMPER  = liga/desliga ATIRAR ANDANDO
  *   SÓ NA PARTIDA:
- *     LEFT_STICK_BUTTON (clique do analógico esquerdo) = RESET DA POSE: encoste o robô no canto, alinhado, e aperte
+ *     LEFT_STICK_BUTTON (clique do analógico esquerdo) = RESET DA POSE no canto da sua aliança
  *     LEFT_BUMPER   = mira automática ligada/desligada
  *     analógico direito X = ângulo manual da torreta (quando não está no automático)
  *
- * O heading do reset é a variável HEADING_RESET_GRAUS na TorretaConstantes.
- * A torreta fica em MANUAL até você resetar a pose no canto, e também quando você desliga a mira (LEFT_BUMPER).
+ * A torreta fica em MANUAL quando a pose não é conhecida e quando você desliga a mira (LEFT_BUMPER).
  */
 @TeleOp(name = "Torreta Motor TeleOp", group = "Torreta")
 public class TorretaTeleOp extends OpMode {
@@ -45,19 +49,20 @@ public class TorretaTeleOp extends OpMode {
 
     // escolhas
     boolean azul = true;
-    int lado = 0;                  // canto do reset: 0 = lado do nectar, 1 = outro lado
     int ponto = 0;                 // alvo manual: 0 = nectar, 1 = outro lado da hive
     boolean alvoAutomatico = true; // true = alvo mais próximo; false = escolhido no D-pad
     boolean mirarLigado = true;    // mira automática ligada?
+    boolean usarPoseSalva = true;  // usar a pose do auto, se existir
 
     // estado
-    boolean poseConhecida = false; // vira true quando você aperta Y no canto
+    boolean poseConhecida = false;
+    String origemPose = "-";
     double offsetHeading = 0;      // "frente" do field centric
     double anguloManual = 0;       // radianos
     boolean automaticoAntes = false;
 
     // para detectar o momento exato do aperto
-    boolean lbAntes, rbAntes, backAntes, lsbAntes;
+    boolean aAntes, lbAntes, rbAntes, backAntes, lsbAntes;
 
     final ElapsedTime relogio = new ElapsedTime();
     double tempoAnterior = 0;
@@ -88,11 +93,26 @@ public class TorretaTeleOp extends OpMode {
         if (gamepad1.x) azul = true;
         if (gamepad1.b) azul = false;
 
+        // usar ou não a pose do auto
+        if (gamepad1.a && !aAntes) usarPoseSalva = !usarPoseSalva;
+        aAntes = gamepad1.a;
+
         escolhas();
 
-        telemetry.addLine("Y = zero da torreta | X/B = aliança | D-pad esq/dir = canto | BACK = alvo auto/manual");
-        telemetry.addLine("RIGHT_BUMPER = atirar andando | (na partida) clique analógico esq = reset da pose");
+        telemetry.addLine("Y = zero da torreta | X/B = aliança | A = usar pose do auto | BACK = alvo auto/manual");
+        telemetry.addLine("RIGHT_BUMPER = atirar andando | (na partida) clique analógico esq = reset no canto");
         mostrarEscolhas();
+
+        if (PoseSalva.valida(TorretaConstantes.POSE_SALVA_VALIDADE_S)) {
+            Pose s = PoseSalva.pose;
+            telemetry.addData("Pose do auto", "DISPONÍVEL: %.1f, %.1f, %.1f deg (há %.0f s)",
+                    s.x(), s.y(), Math.toDegrees(s.heading()), PoseSalva.idadeSegundos());
+            telemetry.addData("Vai usar a pose do auto?",
+                    usarPoseSalva ? "SIM (A = não usar)" : "NÃO: vai resetar no canto (A = usar)");
+        } else {
+            telemetry.addData("Pose do auto", "não disponível: a torreta fica em MANUAL até resetar no canto");
+        }
+
         telemetry.addData("Ângulo da torreta (~0 alinhada)", Math.toDegrees(torreta.getAngulo()));
         telemetry.addData("Falha de encoder", torreta.isFalhaEncoder());
         telemetry.update();
@@ -102,6 +122,18 @@ public class TorretaTeleOp extends OpMode {
     public void start() {
         torreta.lerEncoder();
         anguloManual = torreta.getAngulo();   // o manual começa de onde a torreta está
+
+        // pose inicial: a do auto, se existir; senão desconhecida até resetar no canto
+        if (usarPoseSalva && PoseSalva.valida(TorretaConstantes.POSE_SALVA_VALIDADE_S)) {
+            follower.setPose(PoseSalva.pose);
+            poseConhecida = true;
+            origemPose = "pose do auto";
+        } else {
+            poseConhecida = false;
+            origemPose = "-";
+        }
+        offsetHeading = Posicoes.frenteDoCampo(azul);
+        torreta.resetarHistorico();
 
         // evita que um botão ainda apertado do init dispare algo no começo
         lbAntes = gamepad1.left_bumper;
@@ -133,6 +165,9 @@ public class TorretaTeleOp extends OpMode {
         follower.update();   // uma vez só, antes de tudo
         Pose pose = follower.pose();
 
+        // guarda a pose (se o TeleOp reiniciar no meio da partida, ele continua daqui)
+        if (poseConhecida) PoseSalva.salvar(pose);
+
         // alvo
         if (alvoAutomatico) ponto = TorretaAlvos.maisProximo(azul, pose.x(), pose.y(), ponto);
         double[] alvo = TorretaAlvos.alvo(azul, ponto);
@@ -155,7 +190,8 @@ public class TorretaTeleOp extends OpMode {
         rodar();
         subsistemas();   // gancho para classes filhas (ex.: FullBot com shooter e intake)
 
-        telemetry.addData("POSE", poseConhecida ? "OK" : "NÃO DEFINIDA - vá ao canto e aperte Y");
+        telemetry.addData("POSE", poseConhecida ? "OK (" + origemPose + ")"
+                : "NÃO DEFINIDA - vá ao canto e clique no analógico esquerdo");
         telemetry.addData("Modo da torreta", automatico ? "AUTOMÁTICO" : "MANUAL");
         telemetry.addData("Pose", "%.1f, %.1f, %.1f deg", pose.x(), pose.y(), Math.toDegrees(pose.heading()));
         mostrarEscolhas();
@@ -184,9 +220,6 @@ public class TorretaTeleOp extends OpMode {
     // ===================== ESCOLHAS (INIT E RUN) =====================
 
     void escolhas() {
-        if (gamepad1.dpad_left) lado = 0;
-        if (gamepad1.dpad_right) lado = 1;
-
         if (gamepad1.dpad_up) ponto = 0;      // só vale com o alvo em manual
         if (gamepad1.dpad_down) ponto = 1;
 
@@ -202,19 +235,17 @@ public class TorretaTeleOp extends OpMode {
 
     void mostrarEscolhas() {
         telemetry.addData("Aliança", azul ? "AZUL" : "VERMELHA");
-        telemetry.addData("Canto do reset", lado == 0 ? "lado do nectar" : "outro lado");
-        telemetry.addData("Heading do reset (deg)", TorretaConstantes.HEADING_RESET_GRAUS);
         telemetry.addData("Escolha do alvo", alvoAutomatico ? "AUTOMÁTICA (mais próximo)" : "MANUAL (D-pad cima/baixo)");
         telemetry.addData("Atirar andando", TorretaConstantes.ATIRAR_ANDANDO ? "LIGADO" : "desligado");
     }
 
-    // ===================== RESET DA POSE =====================
+    // ===================== RESET DA POSE (UM PONTO POR ALIANÇA) =====================
 
     void resetarPose() {
-        Pose base = Posicoes.partida(azul, lado);   // posição X, Y do canto
-        follower.setPose(new Pose(base.x(), base.y(), Math.toRadians(TorretaConstantes.HEADING_RESET_GRAUS)));
+        follower.setPose(Posicoes.reset(azul));          // canto da arena, com o heading certo
         offsetHeading = Posicoes.frenteDoCampo(azul);
         poseConhecida = true;
+        origemPose = "reset no canto";
         torreta.resetarHistorico();
     }
 
