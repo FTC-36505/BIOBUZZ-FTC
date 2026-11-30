@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -16,9 +17,11 @@ public class intake {
 
     public void inin(HardwareMap hardwareMap) {
         intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
+        intakeEx.setDirection(DcMotorSimple.Direction.REVERSE);
     }
 
     public void roda(Gamepad gamepad2) {
+
         intak(gamepad2);
     }
 }

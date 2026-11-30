@@ -34,9 +34,9 @@ public class cmShooter {
             servoInterno.setPower(1);
         }
         else {
-            intakeInterno.setPower(.2);
-            servoInterno.setPower(-.2);
-            compressao.setPosition(.65);
+            intakeInterno.setPower(.3);
+            servoInterno.setPower(-.3);
+            compressao.setPosition(.2);
         }
     }
 

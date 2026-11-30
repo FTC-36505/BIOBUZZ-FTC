@@ -11,7 +11,7 @@ public class rodas {
 
     DcMotor rodaFrenteDireita, rodaFrenteEsquerda, rodaTrasDireita, rodaTrasEsquerda;
     Follower follower;
-    Double limiteRodas = .6;
+    Double limiteRodas = .8;
     double offsetHeading = 0;
 
 
@@ -62,7 +62,7 @@ public class rodas {
     }
 
     public void roda(Gamepad gamepad2) {
-        follower.update();
         rod(gamepad2);
+        follower.update();
     }
 }

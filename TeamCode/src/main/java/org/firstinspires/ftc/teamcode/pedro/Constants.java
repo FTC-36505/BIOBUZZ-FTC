@@ -76,7 +76,7 @@ public class Constants {
     public static final GoBildaPinpointDriver.EncoderDirection X_POD_DIRECAO =
             GoBildaPinpointDriver.EncoderDirection.FORWARD;   // pod forward
     public static final GoBildaPinpointDriver.EncoderDirection Y_POD_DIRECAO =
-            GoBildaPinpointDriver.EncoderDirection.FORWARD;   // pod strafe
+            GoBildaPinpointDriver.EncoderDirection.REVERSED;   // pod strafe
 
 
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
@@ -120,7 +120,7 @@ public class Constants {
                 c.naturalForwardDeceleration.set(76.56032118017431);
                 c.naturalStrafeDeceleration.set(82.03463788006009);
 
-                c.maxPathSpeed.set(.6);
+                c.maxPathSpeed.set(.8);
             }
     );
 
