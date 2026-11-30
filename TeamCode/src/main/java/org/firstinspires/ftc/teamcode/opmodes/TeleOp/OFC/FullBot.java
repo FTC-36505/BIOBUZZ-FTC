@@ -34,6 +34,7 @@ public class FullBot extends TorretaTeleOp {
 
     @Override
     protected void telemetriaExtra() {
+
         cms.telemtria(telemetry);
     }
 }

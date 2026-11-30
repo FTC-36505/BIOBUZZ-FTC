@@ -21,7 +21,11 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *
  * GAMEPAD 2 = PILOTO DAS RODAS
  *   analógico esquerdo = anda | analógico direito X = gira
- *   OPTIONS            = redefine a "frente" do field centric para onde o robô está virado
+ *   FIELD CENTRIC: a frente depende da aliança escolhida no init (vermelha = 0°, azul = 180°),
+ *                  definida em Posicoes.FRENTE_VERMELHA_GRAUS / FRENTE_AZUL_GRAUS.
+ *                  Empurrar o analógico para frente leva o robô sempre para esse lado do campo.
+ *                  Só vale com a pose conhecida; antes disso o drive é robô-cêntrico.
+ *   OPTIONS            = (opcional) redefine a "frente" para onde o robô está virado agora
  *
  * GAMEPAD 1 = TORRETA E CONFIGURAÇÕES
  *   SÓ NO INIT:
@@ -235,6 +239,8 @@ public class TorretaTeleOp extends OpMode {
 
     void mostrarEscolhas() {
         telemetry.addData("Aliança", azul ? "AZUL" : "VERMELHA");
+        telemetry.addData("Frente do field centric (deg)", "%.0f",
+                Math.toDegrees(poseConhecida ? offsetHeading : Posicoes.frenteDoCampo(azul)));
         telemetry.addData("Escolha do alvo", alvoAutomatico ? "AUTOMÁTICA (mais próximo)" : "MANUAL (D-pad cima/baixo)");
         telemetry.addData("Atirar andando", TorretaConstantes.ATIRAR_ANDANDO ? "LIGADO" : "desligado");
     }
@@ -255,10 +261,11 @@ public class TorretaTeleOp extends OpMode {
         double comandoFrente = -gamepad2.left_stick_y;
         double comandoLateral = gamepad2.left_stick_x;
         double comandoGiro = gamepad2.right_stick_x;
-        double limiteRodas = .6;
+        double limiteRodas = .9;
+        double trAnda = .4;
 
         // redefine a "frente" para onde o robô está virado agora
-        if (poseConhecida && gamepad2.options) offsetHeading = follower.pose().heading();
+        if (poseConhecida && gamepad2.y) offsetHeading = follower.pose().heading();
 
         // Sem pose conhecida: robô-cêntrico (heading 0). Com pose: field centric.
         double heading = poseConhecida ? follower.pose().heading() - offsetHeading : 0;
@@ -276,9 +283,18 @@ public class TorretaTeleOp extends OpMode {
         double potenciaTrasEsquerda   = (frenteCampo - lateralCampo + comandoGiro) / maior;
         double potenciaTrasDireita    = (frenteCampo + lateralCampo - comandoGiro) / maior;
 
+        if (gamepad2.right_bumper) {
+            rodaFrenteDireita.setPower(potenciaFrenteDireita * trAnda);
+            rodaFrenteEsquerda.setPower(potenciaFrenteEsquerda * trAnda);
+            rodaTrasEsquerda.setPower(potenciaTrasEsquerda * trAnda);
+            rodaTrasDireita.setPower(potenciaTrasDireita * trAnda);
+        }
+
+        else {
         rodaFrenteDireita.setPower(potenciaFrenteDireita * limiteRodas);
         rodaFrenteEsquerda.setPower(potenciaFrenteEsquerda * limiteRodas);
         rodaTrasEsquerda.setPower(potenciaTrasEsquerda * limiteRodas);
         rodaTrasDireita.setPower(potenciaTrasDireita * limiteRodas);
+        }
     }
 }

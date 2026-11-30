@@ -44,8 +44,15 @@ public class Posicoes {
         return azul ? RESET_AZUL : RESET_VERMELHO;
     }
 
-    /** Heading que conta como "frente do campo" no field centric: o mesmo do reset (270 vermelha, 90 azul). */
+    // ---- FRENTE DO FIELD CENTRIC ----
+    // Para onde o analógico "para frente" leva o robô NO CAMPO, não importa para onde o robô esteja virado.
+    //   0 graus = para a direita do desenho do Pedro (+x) | 90 = para cima (+y)
+    //   180 = para a esquerda (-x)                         | 270 = para baixo (-y)
+    public static double FRENTE_VERMELHA_GRAUS = 0;     // aliança vermelha: frente = 0°
+    public static double FRENTE_AZUL_GRAUS = 180;       // aliança azul: frente = 180°
+
+    /** Frente do field centric da aliança escolhida, em radianos. */
     public static double frenteDoCampo(boolean azul) {
-        return reset(azul).heading();
+        return Math.toRadians(azul ? FRENTE_AZUL_GRAUS : FRENTE_VERMELHA_GRAUS);
     }
 }
