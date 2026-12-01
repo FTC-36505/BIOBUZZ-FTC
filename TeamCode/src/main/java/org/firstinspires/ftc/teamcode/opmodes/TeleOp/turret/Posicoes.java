@@ -3,13 +3,21 @@ package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
 import com.pedropathing.math.Pose;
 
 /**
- * Poses do robô no campo (referencial do Pedro Pathing, polegadas, campo de 141.5 x 141.5).
+ * Posicoes
+ *
+ * Reúne as poses (posição + direção) importantes do robô no campo e a "frente" do field centric.
+ *
+ * Referencial do Pedro Pathing: polegadas, campo de 141.5 x 141.5.
+ *   x aumenta para a direita, y aumenta para cima.
  *   heading 0 = direita, 90 = cima, 180 = esquerda, 270 = baixo (anti-horário é positivo).
- * Usada pelo auto e pelo TeleOp. A pose é sempre a do CENTRO DO CHASSI (o centro das 4 mecanum).
+ *
+ * Usada pelo auto e pelo TeleOp, para os dois usarem exatamente os mesmos números.
+ * A pose é sempre a do CENTRO DO CHASSI (o centro das 4 mecanum).
  */
 public class Posicoes {
 
     // ---- Partidas dos autônomos (todas viradas para a hive) ----
+    // Cada aliança tem duas posições de partida: o lado onde ficam os nectars e o outro lado.
     // VERMELHA
     static final Pose VERM_LADO_NECTAR = new Pose(57.58, 58.53, Math.toRadians(90));
     static final Pose VERM_OUTRO_LADO  = new Pose(58.0, 83.2, Math.toRadians(270));
@@ -18,10 +26,12 @@ public class Posicoes {
     static final Pose AZUL_OUTRO_LADO  = new Pose(84.1, 58.2, Math.toRadians(90));
 
     // ---- Reset do TeleOp: UM ponto por aliança (canto da arena) ----
+    // Serve para a odometria "descobrir" onde o robô está: o robô encosta no canto, alinhado,
+    // e a pose é definida como o ponto conhecido daquele canto.
     // Medidas do robô, do centro do chassi até a borda mais externa (mm):
     //   lateral: 198 (396 / 2) | traseira: 134.9 (rente ao chassi) | frente: 230.1 (com a rampa do intake)
     static final double CAMPO_POL = 141.5;
-    static final double LATERAL_POL = 198.0 / 25.4;
+    static final double LATERAL_POL = 198.0 / 25.4;   // 25.4 mm = 1 polegada
     static final double TRASEIRA_POL = 134.9 / 25.4;
 
     // VERMELHA: canto superior esquerdo, virado para baixo (270°).
