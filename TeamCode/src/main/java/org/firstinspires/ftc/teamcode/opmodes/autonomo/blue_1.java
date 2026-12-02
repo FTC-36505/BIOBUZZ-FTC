@@ -1,4 +1,4 @@
-/*package org.firstinspires.ftc.teamcode.opmodes.autonomo;
+package org.firstinspires.ftc.teamcode.opmodes.autonomo;
 
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
@@ -17,7 +17,9 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -26,9 +28,12 @@ public class blue_1 extends LinearOpMode {
 
     private DcMotor lancador;
     private Servo rampaLancador;
-    private CRServo intakeInterno;
+    private CRServo intakeInternoCR;
+    private DcMotor intakeInterno;
     private DcMotor intakeExterno;
 
+    private ElapsedTime cronometro;
+    private double tempo;
 
     private Follower follower;
 
@@ -53,6 +58,17 @@ public class blue_1 extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+
+        lancador = hardwareMap.get(DcMotor.class, "lancador");
+        rampaLancador = hardwareMap.get(Servo.class, "rampaLancador");
+        intakeInterno = hardwareMap.get(DcMotor.class, "intakeInterno");
+        intakeInternoCR = hardwareMap.get(CRServo.class, "intakeInternoCR");
+        intakeExterno = hardwareMap.get(DcMotor.class,"intakeExterno");
+
+        intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
+        intakeInternoCR.setDirection(DcMotorSimple.Direction.REVERSE);
+        intakeExterno.setDirection(DcMotorSimple.Direction.REVERSE);
+
         Scheduler.reset();
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -82,12 +98,13 @@ public class blue_1 extends LinearOpMode {
         return Command.build()
                 .setStart(() -> {
                     cronometro.reset();
-                    rampaLancador.setPosition(0.2);
+                    rampaLancador.setPosition(0);
 
-                    lancador.setPower(0.75);
+                    lancador.setPower(0.7);
                 })
                 .setExecute(() -> {
                     if (cronometro.seconds() >= 1) {
+                        intakeInternoCR.setPower(1);
                         intakeInterno.setPower(1);
                     }
                 })
@@ -96,8 +113,9 @@ public class blue_1 extends LinearOpMode {
                     return cronometro.seconds() >= 3.5;
                 })
                 .setEnd(endCondition -> {
-                    intakeInterno.setPower(0);
-                    lancador.setPower(0.2);
+                    intakeInternoCR.setPower(0.3);
+                    intakeInterno.setPower(0.3);
+                    lancador.setPower(0.3);
                 });
     }
 
@@ -126,4 +144,4 @@ public class blue_1 extends LinearOpMode {
     public Path path3() {
         return Paths.curve(point3Start, point3Control1, point3).linear(point3Start, point3);
     }
-}*/
+}
