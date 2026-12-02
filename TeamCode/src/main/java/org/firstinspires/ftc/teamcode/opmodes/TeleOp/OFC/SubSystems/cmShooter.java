@@ -73,7 +73,7 @@ public class cmShooter {
         if (ejetando) {
             compressao.setPosition(.0);
             intakeInterno.setPower(-1);
-            servoInterno.setPower(1);
+            servoInterno.setPower(-1);
 
             if (timeEjetar.seconds() >= 1.5) {
                 ejetando = false;
@@ -93,10 +93,10 @@ public class cmShooter {
 
             if (time.seconds() >= 1.0) {
                 intakeInterno.setPower(1);
-                servoInterno.setPower(-1);
+                servoInterno.setPower(1);
             } else {
                 intakeInterno.setPower(.3);
-                servoInterno.setPower(-.3);
+                servoInterno.setPower(.3);
             }
         }
         else if (gamepad1.right_stick_button) {
@@ -105,7 +105,7 @@ public class cmShooter {
         else {
             lg = false;
             intakeInterno.setPower(.3);
-            servoInterno.setPower(-.3);
+            servoInterno.setPower(.3);
             compressao.setPosition(.0);
         }
     }
@@ -125,9 +125,10 @@ public class cmShooter {
         intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
 
         servoInterno = hardwareMap.get(CRServo.class, "servo-intake-interno");
+        servoInterno.setDirection(DcMotorSimple.Direction.REVERSE);
 
         compressao = hardwareMap.get(Servo.class, "compressao");
-        compressao.setPosition(.2);
+        compressao.setPosition(.15);
 
         time.reset();
         timeEjetar.reset();
