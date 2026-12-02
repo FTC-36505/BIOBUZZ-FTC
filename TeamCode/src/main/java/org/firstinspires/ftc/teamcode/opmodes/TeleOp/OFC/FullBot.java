@@ -37,7 +37,7 @@ public class FullBot extends TorretaTeleOp {
     // Chamado a cada ciclo pela TorretaTeleOp: roda os subsistemas extras
     @Override
     protected void subsistemas() {
-        cms.roda(gamepad1);
+        cms.roda(gamepad1, azul);   // azul vem da TorretaTeleOp (escolhido com X/B no init)
         intkk.roda(gamepad2);
     }
 

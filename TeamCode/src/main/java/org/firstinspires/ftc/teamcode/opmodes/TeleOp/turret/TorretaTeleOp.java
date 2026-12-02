@@ -62,7 +62,7 @@ public class TorretaTeleOp extends OpMode {
     DcMotor rodaFrenteEsquerda, rodaFrenteDireita, rodaTrasEsquerda, rodaTrasDireita;
 
     // escolhas
-    boolean azul = true;           // aliança escolhida (true = azul, false = vermelha)
+    protected boolean azul = true;          // aliança escolhida (true = azul, false = vermelha)
     int ponto = 0;                 // alvo manual: 0 = nectar, 1 = outro lado da hive
     boolean alvoAutomatico = true; // true = alvo mais próximo; false = escolhido no D-pad
     boolean mirarLigado = true;    // mira automática ligada?
