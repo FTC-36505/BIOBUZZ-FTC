@@ -12,7 +12,7 @@ public class intake {
     int lg = 1; // variavel que se for par ela liga o intake;
 
     public void intak(Gamepad gamepad2) {
-        if (gamepad2.a && !ligado && !gamepad2.b) lg++; // se for pressionado ele adiciona +1 a varavel LG;
+        if (gamepad2.a && !ligado && !gamepad2.b) lg++; // se for pressionado ele adiciona +1 a variável LG;
 
         ligado = gamepad2.a;
 
