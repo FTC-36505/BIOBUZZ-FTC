@@ -27,6 +27,11 @@ public class TorretaConstantes {
     // então o controle continua estável (só muda para qual lado é o ângulo positivo).
     public static boolean MOTOR_INVERTIDO = false;
 
+    // Só use se o "Teste Torreta" mostrar que o MOTOR e o ENCODER discordam
+    // (D-pad ← gira a torreta para um lado, mas o ângulo anda para o lado contrário do esperado).
+    // Isso inverte SÓ a leitura do encoder.
+    public static boolean ENCODER_INVERTIDO = false;
+
     // Ticks (pulsos do encoder) por volta completa do eixo de saída do motor REV Core Hex.
     public static double TICKS_POR_VOLTA = 288;
 
@@ -52,14 +57,30 @@ public class TorretaConstantes {
     // ===================== LIMITES DE GIRO (cabos) =====================
 
     // Com a torreta em 0 ela aponta para a FRENTE do robô (onde fica o intake).
-    // O limite físico é 180 graus para cada lado. Foram deixados 175 de folga para não forçar os cabos.
-    // Se quiser, suba para 178.
-    public static double LIMITE_MIN_GRAUS = -175;
-    public static double LIMITE_MAX_GRAUS = 175;
+    // O limite físico é 180 graus para cada lado. O código não passa de 170 (10° de folga para
+    // a torreta frear sem bater). Depois de testar, dá para subir para 173~175.
+    public static double LIMITE_MIN_GRAUS = -170;
+    public static double LIMITE_MAX_GRAUS = 170;
 
-    // Se o ângulo passar do limite por mais que essa margem, o código considera que o ZERO da torreta
+    // Se o ângulo passar do limite por mais que essa margem (aqui: 177°), o código considera que o ZERO
     // está errado e desliga o motor (proteção chamada de "falha de encoder").
-    public static double MARGEM_FALHA_GRAUS = 10;
+    public static double MARGEM_FALHA_GRAUS = 7;
+
+    // FREIO PERTO DO LIMITE: nos últimos ZONA_FREIO_LIMITE_GRAUS antes do limite, a potência para
+    // o lado do limite vai caindo até POTENCIA_PERTO_LIMITE. Assim a torreta chega devagar e não passa.
+    public static double ZONA_FREIO_LIMITE_GRAUS = 30;
+    public static double POTENCIA_PERTO_LIMITE = 0.15;
+
+    // PROTEÇÃO DE SENTIDO ERRADO: se a torreta girar mais que SENTIDO_GIRO_MAX_GRAUS para o lado
+    // CONTRÁRIO da potência mandada (motor e encoder discordando), o motor é desligado até o fim do OpMode.
+    public static double SENTIDO_POTENCIA_MIN = 0.3;
+    public static double SENTIDO_GIRO_MAX_GRAUS = 30;
+
+    // ===================== ZERO DA TORRETA =====================
+    // A torreta NÃO se zera sozinha. Sem zero ela fica DESLIGADA (não se mexe), com aviso na telemetria.
+    // Como zerar: com o robô ligado, deixe a torreta virada para a FRENTE e aperte Y no INIT
+    // (do auto ou do TeleOp). O zero vale até o app reiniciar (desligar o robô, trocar bateria,
+    // mandar código novo): depois disso, precisa apertar Y de novo.
 
     // ===================== CONTROLE =====================
     // O controle da torreta combina P, D, I, kS e kV (veja a classe TorretaControlador).
@@ -99,7 +120,7 @@ public class TorretaConstantes {
 
     // ===================== POSE ENTRE AUTO E TELEOP =====================
 
-    // A pose salva pelo auto só vale se for mais recente que isso (segundos).
+    // A pose salva pelo auto só vale se for mais recente que isso (segundos) no momento do INIT do TeleOp.
     // Evita usar uma pose velha de um teste anterior.
     public static double POSE_SALVA_VALIDADE_S = 120;
 
@@ -112,7 +133,7 @@ public class TorretaConstantes {
     // Com o robô em movimento, a bola sai com a velocidade do robô somada. Por isso a torreta mira
     // onde o robô vai estar quando a bola sair, e não onde ele está agora.
 
-    public static boolean ATIRAR_ANDANDO = false;   // liga/desliga no TeleOp com o RIGHT_BUMPER (gamepad 1)
+    public static boolean ATIRAR_ANDANDO = false;   // liga/desliga no TeleOp com o LEFT_TRIGGER (gamepad 1)
     public static double ATRASO_TRANSFERENCIA_S = 0.3;  // tempo entre "mandar atirar" e a bola sair
 
     // Tempo de voo da bola por distância (interpolado entre os pontos da tabela).
@@ -122,7 +143,7 @@ public class TorretaConstantes {
     public static double[] TOF_S = {0.35, 0.45, 0.65, 0.65, 0.75};
 
     public static double VEL_POSE_ALFA = 0.3;          // filtro da velocidade do robô (calculada pela variação da pose)
-    public static double VEL_ROBO_MAX_POL_S = 120;     // ignora leituras de velocidade acima disso (saltos de pose, ex.: reset)
+    public static double VEL_ROBO_MAX_POL_S = 120;     // ignora leituras de velocidade acima disso (saltos de pose)
     public static double VEL_MAX_TIRO_POL_S = 30;      // acima dessa velocidade do robô não é "boa para atirar"
     public static double DIST_MAX_TIRO_POL = 120;      // além dessa distância não é "boa para atirar"
 }

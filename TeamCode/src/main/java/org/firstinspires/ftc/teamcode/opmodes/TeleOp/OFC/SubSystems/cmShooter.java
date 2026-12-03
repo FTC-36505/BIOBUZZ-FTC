@@ -29,6 +29,18 @@ public class cmShooter {
      * POTÊNCIA PELA DISTÂNCIA: a potência de disparo não é fixa. A torreta informa a distância até o
      * alvo (calculada pela odometria) e a classe escolhe a potência numa tabela distância -> potência,
      * interpolando em linha reta entre os pontos: quanto mais longe o alvo, mais potência.
+     *
+     * CONTROLES (gamepad 1):
+     *   A segurar = ATIRA:
+     *     - na hora: liga o shooter na potência de tiro + posiciona a compressão;
+     *     - depois de 1 s (tempo do shooter ganhar velocidade): liga o intake interno e alimenta.
+     *   A solto   = shooter em POT_ESPERA (girando devagar, para acelerar mais rápido no próximo tiro).
+     *
+     * POTÊNCIA DE TIRO:
+     *   - normal: automática (tabela pela distância; sem distância usa POT_PADRAO);
+     *   - se o sensor detectar um nectar DA ALIANÇA enquanto o A está apertado: automática + AUMENTO_NECTAR.
+     *     Depois de detectar, o aumento fica até soltar o A (para a potência não cair quando o nectar
+     *     sai da frente do sensor no meio do tiro).
      */
 
     DcMotor shoot, intakeInterno;
@@ -45,11 +57,17 @@ public class cmShooter {
     // ---- TABELA DE POTÊNCIA POR DISTÂNCIA ----
     // Distância do robô até o alvo (polegadas, em ordem CRESCENTE) -> potência do shooter.
     // Entre dois pontos a potência é interpolada; antes do primeiro ou depois do último vale o valor da ponta.
-    // Para calibrar: veja a "Distância até o alvo" na telemetria da torreta e anote a potência que funciona ali.
+    // Para calibrar: veja a linha "Shooter" na telemetria (mostra a distância) e anote a potência que funciona ali.
     public static double[] DIST_POL = {51.6, 81.9};   // perto de (55.6, 7.1) e perto de (0, 0)
-    public static double[] POT = {0.70, 0.75};
-    public static double POT_PADRAO = .75;            // usada quando a distância não é confiável
+    public static double[] POT = {0.80, 0.73};
+    public static double POT_PADRAO = .73;            // usada quando a distância não é confiável
     double distanciaTiro = Double.NaN;                // última distância recebida (só para a telemetria)
+
+    // ---- SHOOTER ----
+    public static double AUMENTO_NECTAR = 0.4;    // quanto a potência sobe quando detecta nectar da aliança
+    public static double POT_ESPERA = 0.3;        // shooter com o A solto (0 = desligado)
+    boolean nectarNoTiro = false;                 // detectou nectar da aliança neste aperto do A?
+    double potenciaShooter = 0;                   // potência mandada agora (só para a telemetria)
 
     boolean lg = false;
     boolean ejetando = false;
@@ -57,6 +75,7 @@ public class cmShooter {
     public boolean isVermelho = false;
     public boolean isAzul = false;
     public boolean isAmarelo = false;
+    float red = 0, green = 0, blue = 0, soma = 0;
 
     // Método para ler e identificar a cor do elemento usando o sensor de cor
     public void detectColor() {
@@ -65,20 +84,22 @@ public class cmShooter {
         isAmarelo = false;
 
         NormalizedRGBA colors = sensor.getNormalizedColors();
-        float soma = colors.red + colors.green + colors.blue;
+        soma = colors.red + colors.green + colors.blue;
 
-        // Verifica se há luz suficiente para fazer a leitura
         if (soma > 0.04f) {
-            float propR = colors.red / soma;
-            float propG = colors.green / soma;
-            float propB = colors.blue / soma;
+            red = colors.red / soma;
+            green = colors.green / soma;
+            blue = colors.blue / soma;
 
-            // Lógica proporcional para definir se a cor detectada é Azul, Vermelha ou Amarela
-            if (propB > propR && propB > propG && propB > 0.40f) {
+            if (blue > red && blue > green && blue > 0.40f) {
                 isAzul = true;
-            } else if (propR > propB && propR > (propG * 1.45f)) {
+            }
+            // No vermelho, red fica em torno de 0.40 (bem próximo de green)
+            else if (red > blue && green > blue && red > 0.35f) {
                 isVermelho = true;
-            } else if (propR > propB && propG > propB && (propR + propG) > 0.72f) {
+            }
+            // No amarelo, red cai para ~0.30, ficando abaixo de 0.35
+            else if (red > blue && green > blue && red <= 0.35f && (red + green) > 0.72f) {
                 isAmarelo = true;
             }
         }
@@ -114,79 +135,92 @@ public class cmShooter {
         return POT[n - 1];
     }
 
-    // Recebe 'aliancaAzul' direto da chamada externa para gerenciar o sistema de compressão, ejeção e disparo
     public void alterarComp(Gamepad gamepad1, boolean aliancaAzul) {
-        // Se o bumper direito estiver pressionado, aumenta a potência do shooter; senão, mantém baixa
-        if (gamepad1.right_bumper) {
-            shoot.setPower(pw);
-        } else {
-            shoot.setPower(.3);
-        }
 
-        // Define qual cor corresponde ao time aliado e qual cor é inimiga com base na aliança
         boolean nectarAlianca = aliancaAzul ? isAzul : isVermelho;
         boolean nectarInimigo = aliancaAzul ? isVermelho : isAzul;
 
-        // Se detectar um elemento inimigo e não estiver ejetando ainda, ativa o modo de ejeção automática
         if (nectarInimigo && !ejetando) {
             ejetando = true;
             timeEjetar.reset();
         }
-
-        // Executa a rotina de ejeção para remover o elemento inimigo do robô por 1.5 segundos
         if (ejetando) {
+            definirShooter(POT_ESPERA);   // não atira enquanto ejeta
             compressao.setPosition(.0);
             intakeInterno.setPower(-1);
-            servoInterno.setPower(1);
+            servoInterno.setPower(-1);
 
             if (timeEjetar.seconds() >= 1.5) {
                 ejetando = false;
             }
         }
-        // Se o botão A for pressionado, gerencia a compressão e o intake interno baseado na cor do elemento aliado
+
         else if (gamepad1.a) {
             if (!lg) {
                 time.reset();
                 lg = true;
+                nectarNoTiro = false;          // começo de um tiro novo
             }
 
-            // Ajusta a posição da compressão dependendo se o elemento é da aliança ou não
+            // detectou nectar da aliança: potência aumentada até soltar o A
+            if (nectarAlianca) nectarNoTiro = true;
+
+            // shooter liga JÁ, junto com a compressão (o intake interno espera 1 s, abaixo)
+            definirShooter(potenciaDeTiro());
+
+
             if (nectarAlianca) {
                 compressao.setPosition(.45);
             } else {
                 compressao.setPosition(.15);
             }
 
-            // Aguarda 1 segundo antes de ligar os motores internos com força total para puxar o elemento
             if (time.seconds() >= 1.0) {
                 intakeInterno.setPower(1);
                 servoInterno.setPower(-1);
             } else {
-                intakeInterno.setPower(.3);
-                servoInterno.setPower(-.3);
+                intakeInterno.setPower(0);
+                servoInterno.setPower(.5);
             }
         }
-        // Se o botão do analógico direito for pressionado, posiciona a compressão diretamente
-        else if (gamepad1.right_stick_button) {
-            compressao.setPosition(.45);
-        }
-        // Estado padrão (nenhum botão acionado): desliga/reseta os mecanismos internos e zera a compressão
+
         else {
             lg = false;
-            intakeInterno.setPower(.3);
-            servoInterno.setPower(-.3);
+            nectarNoTiro = false;
+            definirShooter(POT_ESPERA);
+            intakeInterno.setPower(0);
+            servoInterno.setPower(.5);
             compressao.setPosition(.0);
         }
     }
 
-    // Envia os dados de telemetria para a Driver Station do FTC para monitoramento em tempo real
+    // Potência de tiro: a automática (pw) e, se detectou nectar da aliança, mais AUMENTO_NECTAR (máx. 1)
+
+    // true enquanto está ejetando um nectar inimigo (o FullBot passa isso para o intake externo)
+    public boolean isEjetando() {
+        return ejetando;
+    }
+
+    double potenciaDeTiro() {
+        double p = nectarNoTiro ? pw + AUMENTO_NECTAR : pw;
+        return Math.max(0, Math.min(1, p));
+    }
+
+    // Único lugar que liga o shooter (guarda o valor para a telemetria)
+    void definirShooter(double p) {
+        potenciaShooter = p;
+        shoot.setPower(p);
+    }
+
+    // Telemetria do shooter: só o essencial (potência agora, de onde veio e aviso de ejeção)
     public void telemtria(Telemetry telemetry) {
-        telemetry.addData("Potencia", pw);
-        telemetry.addData("Distancia p/ potencia (in)", distanciaTiro);
-        telemetry.addData("NectarVermelho", isVermelho);
-        telemetry.addData("NectarAzul", isAzul);
-        telemetry.addData("Polem", isAmarelo);
-        telemetry.addData("Ejetando", ejetando);
+        String origem;
+        if (!lg) origem = "espera";
+        else if (nectarNoTiro) origem = "NECTAR (+" + AUMENTO_NECTAR + ")";
+        else if (Double.isNaN(distanciaTiro)) origem = "padrão";
+        else origem = String.format("automática, alvo a %.0f pol", distanciaTiro);
+        telemetry.addData("Shooter", "%.2f  (%s)", potenciaShooter, origem);
+        if (ejetando) telemetry.addLine(">>> EJETANDO ELEMENTO INIMIGO <<<");
     }
 
     // Inicializa e configura os motores, servos e sensores mapeados no robô
@@ -197,6 +231,7 @@ public class cmShooter {
         intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
 
         servoInterno = hardwareMap.get(CRServo.class, "servo-intake-interno");
+        servoInterno.setDirection(DcMotorSimple.Direction.REVERSE);
 
         compressao = hardwareMap.get(Servo.class, "compressao");
         compressao.setPosition(.2);
@@ -211,8 +246,9 @@ public class cmShooter {
         sensor.setGain(8.0f);
     }
 
-    // No TeleOp, você chama passando a booleana da classe da torreta para rodar no loop principal
-    public void roda(Gamepad gamepad1, boolean aliancaAzul) {
+    // No TeleOp, chame passando a aliança e a distância até o alvo (NaN = usa a potência padrão)
+    public void roda(Gamepad gamepad1, boolean aliancaAzul, double distanciaPol) {
+        setDistancia(distanciaPol);
         detectColor();
         alterarComp(gamepad1, aliancaAzul);
     }

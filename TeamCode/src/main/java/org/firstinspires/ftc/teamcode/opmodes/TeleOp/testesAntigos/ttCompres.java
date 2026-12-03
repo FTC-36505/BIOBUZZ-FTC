@@ -24,11 +24,13 @@ public class ttCompres extends OpMode {
 
         servo = hardwareMap.get(Servo.class, "compressao");
         shoot = hardwareMap.get(DcMotor.class, "shooter");
+        //intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
         servoInterno = hardwareMap.get(CRServo.class, "servo-intake-interno");
         intakeInterno = hardwareMap.get(DcMotor.class, "intake-interno");
 
         intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
         servoInterno.setDirection(DcMotorSimple.Direction.REVERSE);
+        //intakeEx.setDirection(DcMotorSimple.Direction.REVERSE);
 
     }
 
@@ -47,9 +49,9 @@ public class ttCompres extends OpMode {
         }
 
         if (gamepad1.dpad_left && !lg) {
-            pw += .05;
+            pw += .01;
         } else if (gamepad1.dpad_right && !dg) {
-            pw -= .05;
+            pw -= .01;
         }
         lg = gamepad1.dpad_left;
         dg = gamepad1.dpad_right;
@@ -60,10 +62,12 @@ public class ttCompres extends OpMode {
         if (gamepad1.y) {
             servoInterno.setPower(1);
             intakeInterno.setPower(1);
+           // intakeEx.setPower(1);
         }
         else {
             servoInterno.setPower(0);
             intakeInterno.setPower(0);
+            //intakeEx.setPower(0);
         }
 
         telemetry.addData("Comp", comp);

@@ -19,7 +19,8 @@ import com.qualcomm.robotcore.util.Range;
  *         + kV * taxaMeta                  -> FF (feedforward): já empurra na velocidade do alvo em movimento
  *         + kS * sinal(erro)               -> atrito: um empurrãozinho fixo para a torreta sair do lugar
  *
- * Depois a saída é limitada à POTENCIA_MAX e zerada se estiver empurrando contra o limite de giro (cabos).
+ * Depois a saída é limitada à POTENCIA_MAX, reduzida perto dos limites de giro (freio) e zerada
+ * se estiver empurrando contra o limite (cabos).
  * Esta classe também detecta se a torreta está travada (empurrando sem se mover).
  *
  * Todos os ângulos aqui estão em RADIANOS.
@@ -67,9 +68,26 @@ public class TorretaControlador {
         // limita a potência máxima
         saida = Range.clip(saida, -POTENCIA_MAX, POTENCIA_MAX);
 
+        // freio: perto do limite, a potência PARA O LADO DO LIMITE vai diminuindo
+        saida = freioPertoDoLimite(angulo, saida);
+
         // nunca empurra contra o limite
         if ((angulo >= maximo() && saida > 0) || (angulo <= minimo() && saida < 0)) saida = 0;
         return saida;
+    }
+
+    // Nos últimos ZONA_FREIO_LIMITE_GRAUS antes do limite, o teto da potência (só no sentido do limite)
+    // cai em linha reta de POTENCIA_MAX até POTENCIA_PERTO_LIMITE. Para o outro lado não muda nada.
+    private static double freioPertoDoLimite(double angulo, double saida) {
+        double zona = Math.toRadians(ZONA_FREIO_LIMITE_GRAUS);
+        if (zona <= 0 || saida == 0) return saida;
+
+        // quanto falta até o limite para o lado em que a potência está empurrando
+        double folga = saida > 0 ? maximo() - angulo : angulo - minimo();
+        double fracao = Range.clip(folga / zona, 0, 1);
+        double teto = POTENCIA_PERTO_LIMITE + (POTENCIA_MAX - POTENCIA_PERTO_LIMITE) * fracao;
+
+        return saida > 0 ? Math.min(saida, teto) : Math.max(saida, -teto);
     }
 
     // Termo integral com proteções: só acumula perto do alvo e tem limite de potência (anti-windup)

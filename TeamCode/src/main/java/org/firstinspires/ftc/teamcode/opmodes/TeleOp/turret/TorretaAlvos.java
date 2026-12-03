@@ -41,7 +41,7 @@ public class TorretaAlvos {
     /**
      * Escolha automática: o alvo da aliança que está mais perto do robô.
      * Troca só quando o outro é mais perto por mais que HISTERESE_POL.
-     * (Se a regra do jogo for diferente, é só mudar aqui.)
+     * Passe atual = -1 na primeira vez: aí escolhe simplesmente o mais perto, sem histerese.
      */
     public static int maisProximo(boolean azul, double x, double y, int atual) {
         double[] a0 = alvo(azul, 0);
@@ -49,6 +49,9 @@ public class TorretaAlvos {
         // distância em linha reta do robô até cada alvo (teorema de Pitágoras)
         double d0 = Math.hypot(a0[0] - x, a0[1] - y);
         double d1 = Math.hypot(a1[0] - x, a1[1] - y);
+
+        // primeira escolha (ainda não tem alvo): pega o mais perto
+        if (atual != 0 && atual != 1) return d0 <= d1 ? 0 : 1;
 
         // só troca se o outro alvo estiver mais perto do que o atual por mais de HISTERESE_POL
         if (atual == 0 && d1 + HISTERESE_POL < d0) return 1;

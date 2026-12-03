@@ -15,7 +15,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 /**
  * TorretaMotor
  *
- * Torreta com mira por odometria. Funciona no auto e no TeleOp.
+ * Torreta com mira por odometria. Funciona no auto (AutoBase) e no TeleOp (TorretaTeleOp).
  *
  * Ideia geral: a odometria (Pedro Pathing + Pinpoint) diz onde o robô está e para onde ele está virado.
  * Sabendo onde está o alvo, a torreta calcula o ângulo que precisa girar em relação à frente do robô
@@ -50,6 +50,9 @@ public class TorretaMotor {
     // static: o zero sobrevive entre auto e TeleOp enquanto o app/Hub não reiniciar
     // (guarda a posição do encoder que corresponde a "torreta apontando para a frente")
     private static double zeroTicks = 0;
+    // static: true depois que alguém apertou Y (zerarAqui). Volta a false quando o app reinicia.
+    // Sem zero a torreta fica desligada, para nunca girar achando que está num lugar onde não está.
+    private static boolean zeroValido = false;
 
     private final DcMotorEx motor;
     private final TorretaControlador controlador = new TorretaControlador();
@@ -68,6 +71,8 @@ public class TorretaMotor {
     private double angulo = 0;                    // ângulo real da torreta (rad)
     private double velocidade = 0;                // velocidade real da torreta (rad/s, filtrada)
     private boolean falhaEncoder = false;
+    private boolean sentidoErrado = false;        // motor girando para o lado contrário da potência
+    private double giroContra = 0;                // quanto (rad) girou contra a potência, seguido
 
     // controle
     private double meta = 0;                      // ângulo para o qual o controlador está levando a torreta
@@ -93,6 +98,7 @@ public class TorretaMotor {
                 : DcMotorSimple.Direction.FORWARD);
         // NÃO usa STOP_AND_RESET_ENCODER, para o zero sobreviver entre OpModes
         motor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor.setPower(0);
         // BRAKE: com potência zero o motor freia, então a torreta fica parada onde está
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
@@ -122,11 +128,21 @@ public class TorretaMotor {
 
     /** Define "aqui é a frente do robô" (alinhe a torreta antes de chamar). */
     public void zerarAqui() {
-        zeroTicks = motor.getCurrentPosition();
+        zeroTicks = ticksBrutos();
+        zeroValido = true;
         lerEncoder();
     }
 
-    /** Chame depois de resetar a pose do robô (limpa velocidade e feedforward). */
+    // Posição e velocidade do encoder, já com o sinal de ENCODER_INVERTIDO
+    private double ticksBrutos() {
+        return (ENCODER_INVERTIDO ? -1 : 1) * motor.getCurrentPosition();
+    }
+
+    private double velocidadeBruta() {
+        return (ENCODER_INVERTIDO ? -1 : 1) * motor.getVelocity();
+    }
+
+    /** Chame depois de definir a pose do robô de uma vez (limpa velocidade e feedforward). */
     public void resetarHistorico() {
         poseTempo = Double.NaN;
         velX = 0;
@@ -147,14 +163,21 @@ public class TorretaMotor {
         // 1) calcula o ângulo da mira
         calcularMira(robo, agora, dt);
 
-        // 2) lê o encoder; se o ângulo for impossível (zero errado), desliga o motor
+        // 2) lê o encoder; sem zero ou com ângulo impossível (zero errado), desliga o motor
         lerEncoder();
         if (falhaEncoder) {
             definirPotencia(0);
             return;
         }
         // velocidade real da torreta, suavizada por um filtro (média móvel exponencial)
-        velocidade += FILTRO_VELOCIDADE_ALFA * (ticksParaAngulo(motor.getVelocity()) - velocidade);
+        velocidade += FILTRO_VELOCIDADE_ALFA * (ticksParaAngulo(velocidadeBruta()) - velocidade);
+
+        // proteção: motor girando para o lado contrário da potência = desliga até o fim do OpMode
+        verificarSentido(dt);
+        if (sentidoErrado) {
+            definirPotencia(0);
+            return;
+        }
 
         // 3) se está em PARADA, mantém o motor desligado até passar o tempo de espera e tenta se recuperar
         if (estado == Estado.PARADA) {
@@ -175,12 +198,28 @@ public class TorretaMotor {
         definirPotencia(0);
     }
 
-    // Lê o encoder e converte para ângulo. Marca falha se o ângulo passar do limite + margem.
+    /** SÓ PARA O "Teste Torreta": manda uma potência direto, sem controle nenhum. */
+    public void potenciaDireta(double p) {
+        definirPotencia(p);
+    }
+
+    // Lê o encoder e converte para ângulo.
+    // Marca falha se ainda não tem zero, ou se o ângulo passar do limite + margem (zero errado).
     public void lerEncoder() {
-        ticks = motor.getCurrentPosition() - zeroTicks;
+        ticks = ticksBrutos() - zeroTicks;
         angulo = ticksParaAngulo(ticks);
-        falhaEncoder = angulo < Math.toRadians(LIMITE_MIN_GRAUS - MARGEM_FALHA_GRAUS)
+        falhaEncoder = !zeroValido
+                || angulo < Math.toRadians(LIMITE_MIN_GRAUS - MARGEM_FALHA_GRAUS)
                 || angulo > Math.toRadians(LIMITE_MAX_GRAUS + MARGEM_FALHA_GRAUS);
+    }
+
+    // Se a torreta gira para o lado CONTRÁRIO da potência que mandamos por mais de SENTIDO_GIRO_MAX_GRAUS
+    // seguidos, o motor e o encoder estão discordando: o controle empurraria a torreta para longe do alvo
+    // até bater. "potencia" aqui é a do ciclo anterior (a que causou a velocidade de agora).
+    private void verificarSentido(double dt) {
+        boolean contra = Math.abs(potencia) >= SENTIDO_POTENCIA_MIN && velocidade * potencia < 0;
+        giroContra = contra ? giroContra + Math.abs(velocidade) * dt : 0;
+        if (giroContra > Math.toRadians(SENTIDO_GIRO_MAX_GRAUS)) sentidoErrado = true;
     }
 
     // ===================== ESTADOS =====================
@@ -284,7 +323,7 @@ public class TorretaMotor {
         if (!Double.isNaN(poseTempo) && agora > poseTempo) {
             double vx = (robo.x() - ultimoX) / (agora - poseTempo);
             double vy = (robo.y() - ultimoY) / (agora - poseTempo);
-            // ignora velocidades absurdas (acontecem quando a pose é resetada de uma vez)
+            // ignora velocidades absurdas (acontecem quando a pose é definida de uma vez)
             if (Math.hypot(vx, vy) <= VEL_ROBO_MAX_POL_S) {
                 velX += VEL_POSE_ALFA * (vx - velX);
                 velY += VEL_POSE_ALFA * (vy - velY);
@@ -362,7 +401,7 @@ public class TorretaMotor {
         return estado == Estado.MIRA && dentroLimites && estaEstabilizada() && boaParaAtirar();
     }
 
-    // Métodos de consulta (getters), usados principalmente na telemetria
+    // Métodos de consulta (getters)
     public Estado getEstado() { return estado; }
     public Estado getEstadoPedido() { return estadoPedido; }
     public double getAngulo() { return angulo; }
@@ -371,14 +410,33 @@ public class TorretaMotor {
     public double getDistancia() { return distancia; }
     public double getTicks() { return ticks; }
     public double getPotencia() { return potencia; }
-    public boolean isFalhaEncoder() { return falhaEncoder; }
+    public boolean isFalhaEncoder() { return falhaEncoder; }   // inclui "ainda sem zero"
+    public boolean isZeroValido() { return zeroValido; }
+    public boolean isSentidoErrado() { return sentidoErrado; }
     public boolean isAlcancavel() { return TorretaControlador.dentroDosLimites(alvoAngulo); }
     public double getVelocidadeRobo() { return Math.hypot(velX, velY); }
     public double getTempoAdiantamento() { return tempoAdiantamento; }
 
-    // Mostra no Driver Station tudo que ajuda a entender e depurar a torreta
+    /** Uma frase curta com a situação da torreta (para a telemetria). */
+    public String getStatus() {
+        if (!zeroValido) return "SEM ZERO: desligada (alinhe p/ frente e aperte Y no init)";
+        if (sentidoErrado) return "DESLIGADA: motor gira ao contrário do encoder (rode o Teste Torreta)";
+        if (falhaEncoder) return "FALHA DE ENCODER: zero errado (alinhe e aperte Y no init)";
+        if (recuperando) return "voltando ao descanso depois de travar";
+        switch (estado) {
+            case PARADA:
+                return "TRAVOU: motor desligado, tenta de novo em 1 s";
+            case MIRA:
+                return isApontada() ? "MIRANDO: PRONTA PARA ATIRAR" : "mirando...";
+            case MANUAL:
+                return "MANUAL";
+            default:
+                return estadoPedido == Estado.MIRA ? "alvo fora do alcance (atrás do robô)" : "descanso";
+        }
+    }
+
+    // Telemetria da torreta: uma linha só
     public void adicionarTelemetria(Telemetry t) {
-        t.addData("Torreta estado", estado);
-        t.addData("FALHA DE ENCODER", falhaEncoder);
+        t.addData("Torreta", getStatus());
     }
 }
