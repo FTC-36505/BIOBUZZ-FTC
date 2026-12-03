@@ -379,19 +379,6 @@ public class TorretaMotor {
     // Mostra no Driver Station tudo que ajuda a entender e depurar a torreta
     public void adicionarTelemetria(Telemetry t) {
         t.addData("Torreta estado", estado);
-        t.addData("Torreta estado pedido", estadoPedido);
-        t.addData("Torreta recuperando (travou antes)", recuperando);
-        t.addData("Torreta apontada", isApontada());
-        t.addData("Distância até o alvo (in)", distancia);
-        t.addData("Alcançável", isAlcancavel());
-        t.addData("Ângulo desejado (deg)", Math.toDegrees(alvoAngulo));
-        t.addData("Ângulo atual (deg)", Math.toDegrees(angulo));
-        t.addData("Erro (deg)", Math.toDegrees(meta - angulo));
-        t.addData("Taxa do alvo (deg/s)", Math.toDegrees(taxaAlvo));
-        t.addData("Velocidade do robô (in/s)", getVelocidadeRobo());
-        t.addData("Tempo de adiantamento (s)", tempoAdiantamento);
-        t.addData("Potência da torreta", potencia);
-        t.addData("Ticks", ticks);
         t.addData("FALHA DE ENCODER", falhaEncoder);
     }
 }
