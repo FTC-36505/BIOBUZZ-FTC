@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -100,8 +102,13 @@ public class TorretaTeleOp extends OpMode {
     // para detectar o momento exato do aperto (o botão só conta na hora em que passa de solto para apertado)
     boolean miraAntes, dEsqAntes, dDirAntes, xAntes;
 
-    final ElapsedTime relogio = new ElapsedTime();
+    final ElapsedTime relogio = new ElapsedTime();   // zerado no PLAY: conta o tempo do TeleOp
     double tempoAnterior = 0;
+
+    // ---- AVISO DE FIM DE PARTIDA: os dois controles vibram faltando AVISO_FIM_S segundos ----
+    public static double DURACAO_TELEOP_S = 120;  // TeleOp do BIOBUZZ: 2:00
+    public static double AVISO_FIM_S = 10;        // vibra faltando isso para acabar
+    boolean jaVibrou = false;
 
     // ===================== INIT =====================
 
@@ -208,6 +215,7 @@ public class TorretaTeleOp extends OpMode {
 
         relogio.reset();
         tempoAnterior = 0;
+        jaVibrou = false;
     }
 
     // ===================== LOOP =====================
@@ -221,6 +229,13 @@ public class TorretaTeleOp extends OpMode {
 
         escolhas();
 
+        // faltando AVISO_FIM_S segundos: vibra os dois controles (uma vez, por 1 segundo)
+        if (Configuracao.VIBRAR_FIM && !jaVibrou && agora >= DURACAO_TELEOP_S - AVISO_FIM_S) {
+            gamepad1.rumble(1000);
+            gamepad2.rumble(1000);
+            jaVibrou = true;
+        }
+
         // reset da pose no canto: X do gamepad 2, com o robô encostado no canto
         if (gamepad2.x && !xAntes) resetarNoCanto();
         xAntes = gamepad2.x;
@@ -228,7 +243,7 @@ public class TorretaTeleOp extends OpMode {
         follower.update();   // uma vez só, antes de tudo
         Pose pose = follower.pose();
 
-        // corrige a odometria com as AprilTags (só se LimelightPose.CORRIGIR = true e com as travas de segurança)
+        // corrige a odometria com as AprilTags (só se Configuracao.LIMELIGHT_CORRIGIR = true e com as travas de segurança)
         if (poseConhecida) {
             Pose corrigida = limelightPose.corrigir(pose, torreta.getVelocidadeRobo(), torreta.estaEstabilizada());
             if (corrigida != null) {
@@ -246,7 +261,7 @@ public class TorretaTeleOp extends OpMode {
         torreta.setAlvo(alvo[0], alvo[1]);
 
         // modo da torreta: automático só com pose conhecida E mira ligada. Senão, manual.
-        boolean automatico = poseConhecida && mirarLigado;
+        boolean automatico = Configuracao.TORRETA_MIRA && poseConhecida && mirarLigado;
         if (automatico) {
             torreta.setEstado(TorretaMotor.Estado.MIRA);
         } else {
@@ -332,13 +347,10 @@ public class TorretaTeleOp extends OpMode {
 
     // ---- SUAVIDADE: quanto a potência de cada roda pode mudar por segundo ----
     // 3.0 = vai de 0 até 1 em ~0,33 s. Menor = mais suave (e mais "lento" para responder).
-    public static double ACELERACAO = 3.0;     // aumentando a potência
-    public static double DESACELERACAO = 4.5;  // diminuindo / parando (um pouco mais rápido, para frear bem)
     double pFE = 0, pFD = 0, pTE = 0, pTD = 0; // potência atual de cada roda (já suavizada)
 
     // ---- PROTEÇÃO DA HIVE: não deixa o robô bater nas laterais da hive (precisa da pose) ----
     // O meio fica LIVRE: o robô pode passar por baixo da hive, entre as duas laterais.
-    public static boolean PROTECAO_HIVE = true;
     // Obstáculos (retângulos no campo, em polegadas, do Pedro Pathing Visualizer): {xMin, xMax, yMin, yMax}
     public static double[][] OBSTACULOS = {
             {46.0, 48.6, 50.0, 91.4},   // lateral da hive VERMELHA
@@ -346,13 +358,12 @@ public class TorretaTeleOp extends OpMode {
     };
     // o robô é tratado como um círculo: distância do centro do chassi até o ponto MAIS LONGE do robô
     // (canto do chassi, ou intake/torreta se sobrarem para fora). Meçam e ajustem.
-    public static double RAIO_ROBO = 12;
     public static double MARGEM_HIVE = 1.5;    // para a essa distância antes de encostar (erro da odometria)
     public static double ZONA_FREIO_HIVE = 10; // começa a frear essa distância antes da margem
     boolean freandoHive = false;               // só para a telemetria
 
     // ---- FLOWERS: perto delas o robô NÃO freia. Só com o RB do gamepad 2 segurado (pegando algo)
-    //      e quase encostando, ele anda a VEL_FLOWER (30%) para chegar devagar. ----
+    //      e quase encostando, ele anda a Configuracao.VEL_FLOWER_TELEOP (30%) para chegar devagar. ----
     // Retângulos {xMin, xMax, yMin, yMax} em volta de cada flower (do Pedro Pathing Visualizer)
     public static double[][] FLOWERS = {
             {43.4, 50.1, 137.7, 141.5},    // Scoring-Side FLOWER (parede de cima)
@@ -360,10 +371,8 @@ public class TorretaTeleOp extends OpMode {
             {137.7, 141.5, 91.4, 98.1},    // Blue Alliance FLOWER (parede da direita)
             {91.15, 97.8, 0.0, 3.8},       // Audience-Side FLOWER (parede de baixo)
     };
-    public static double VEL_FLOWER = 0.3;          // velocidade máxima perto da flower (30%)
     // distância do CENTRO do robô até a flower em que começa a ir devagar.
     // A frente do robô fica a ~9 pol do centro, então 13 = a frente a uns 4 pol da flower. Ajustem no teste.
-    public static double DIST_FLOWER = 13;
     boolean devagarFlower = false;             // só para a telemetria
 
     public void rodar(double dt) {
@@ -379,7 +388,7 @@ public class TorretaTeleOp extends OpMode {
 
         // PROTEÇÃO DA HIVE: corta a parte do comando que leva o robô para dentro de cada obstáculo
         freandoHive = false;
-        if (PROTECAO_HIVE && poseConhecida && !gamepad2.back) {
+        if (Configuracao.PROTECAO_HIVE && poseConhecida && !gamepad2.back) {
             for (double[] ob : OBSTACULOS) {
                 double[] c = protegerObstaculo(comandoFrente, comandoLateral, ob);
                 comandoFrente = c[0];
@@ -406,8 +415,8 @@ public class TorretaTeleOp extends OpMode {
         double limite = gamepad2.left_bumper ? limiteLento : limiteRodas;
 
         // RB do gamepad 2 segurado (pegando algo) e quase encostando numa flower: anda devagar
-        devagarFlower = poseConhecida && gamepad2.right_bumper && pertoDeFlower();
-        if (devagarFlower) limite = Math.min(limite, VEL_FLOWER);
+        devagarFlower = Configuracao.USAR_FLOWER && poseConhecida && gamepad2.right_bumper && pertoDeFlower();
+        if (devagarFlower) limite = Math.min(limite, Configuracao.VEL_FLOWER_TELEOP);
 
         // fórmula do mecanum: cada roda soma ou subtrai frente, lateral e giro de um jeito diferente
         double alvoFE = (frenteCampo + lateralCampo + comandoGiro) / maior * limite;
@@ -427,23 +436,23 @@ public class TorretaTeleOp extends OpMode {
         rodaTrasDireita.setPower(pTD);
     }
 
-    // true se o centro do robô está a menos de DIST_FLOWER de alguma flower
+    // true se o centro do robô está a menos de Configuracao.DIST_FLOWER de alguma flower
     boolean pertoDeFlower() {
         Pose p = follower.pose();
         for (double[] f : FLOWERS) {
             double px = Range.clip(p.x(), f[0], f[1]);
             double py = Range.clip(p.y(), f[2], f[3]);
-            if (Math.hypot(p.x() - px, p.y() - py) <= DIST_FLOWER) return true;
+            if (Math.hypot(p.x() - px, p.y() - py) <= Configuracao.DIST_FLOWER) return true;
         }
         return false;
     }
 
-    // Leva "atual" em direção a "alvo", mudando no máximo ACELERACAO (ou DESACELERACAO) por segundo
+    // Leva "atual" em direção a "alvo", mudando no máximo Configuracao.ACELERACAO (ou Configuracao.DESACELERACAO) por segundo
     double rampa(double atual, double alvo, double dt) {
         if (dt <= 0 || dt > 0.2) dt = 0.02;   // primeiro ciclo / travada: usa um ciclo normal
         // está aumentando a força no mesmo sentido? acelera. Senão (diminuindo ou invertendo)? desacelera
         boolean aumentando = Math.abs(alvo) > Math.abs(atual) && alvo * atual >= 0;
-        double passo = (aumentando ? ACELERACAO : DESACELERACAO) * dt;
+        double passo = (aumentando ? Configuracao.ACELERACAO : Configuracao.DESACELERACAO) * dt;
         if (alvo > atual) return Math.min(alvo, atual + passo);
         return Math.max(alvo, atual - passo);
     }
@@ -465,7 +474,7 @@ public class TorretaTeleOp extends OpMode {
         double nx = dx / dist, ny = dy / dist;
 
         // quanto falta para a borda do robô chegar na margem
-        double folga = dist - RAIO_ROBO - MARGEM_HIVE;
+        double folga = dist - Configuracao.RAIO_ROBO - MARGEM_HIVE;
         double k = Range.clip(folga / ZONA_FREIO_HIVE, 0, 1);   // 1 = longe (livre) ... 0 = na margem (bloqueia)
         if (k >= 1) return new double[]{frente, lateral};
 

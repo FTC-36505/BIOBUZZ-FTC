@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import static org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.TorretaConstantes.*;
 
 import com.pedropathing.math.Pose;
@@ -304,7 +306,7 @@ public class TorretaMotor {
         // Conta principal da mira:
         //   atan2(dy, dx) = direção do alvo no CAMPO;
         //   subtraindo o heading do robô, vira a direção em relação à FRENTE do robô (= ângulo da torreta).
-        alvoAngulo = wrap(Math.atan2(alvoY - my, alvoX - mx) - h + Math.toRadians(AJUSTE_MIRA_GRAUS));
+        alvoAngulo = wrap(Math.atan2(alvoY - my, alvoX - mx) - h + Math.toRadians(Configuracao.AJUSTE_MIRA_GRAUS));
         distancia = Math.hypot(alvoX - mx, alvoY - my);
         atualizarTaxaAlvo(dt);
     }

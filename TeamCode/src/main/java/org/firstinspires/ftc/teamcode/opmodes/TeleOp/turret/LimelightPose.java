@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
@@ -30,16 +32,14 @@ import org.firstinspires.ftc.robotcore.external.navigation.Position;
  * COMO LIGAR (fazer UMA vez, com calma):
  *   1. Coloquem o pipeline de AprilTag da limelight em PIPELINE_APRILTAG e configurem a posição da
  *      câmera a partir do EIXO DA TORRETA (veja acima).
- *   2. Para TESTAR, coloquem MOSTRAR_TESTE = true e rodem o FullBot com o robô parado num lugar conhecido.
+ *   2. Para TESTAR, coloquem Configuracao.MOSTRAR_TESTE_LIMELIGHT = true e rodem o FullBot com o robô parado num lugar conhecido.
  *      A telemetria mostra "Limelight" (posição pela câmera) e "dif" (diferença para a odometria).
  *   3. Se a posição da câmera estiver girada/espelhada em relação à do Pedro, troquem ROTACAO_GRAUS
  *      (0, 90, 180 ou 270) até bater. Andem com o robô e confiram em 2 ou 3 lugares.
- *   4. Quando "dif" ficar pequena (1 a 3 pol) nos lugares testados: CORRIGIR = true.
+ *   4. Quando "dif" ficar pequena (1 a 3 pol) nos lugares testados: Configuracao.LIMELIGHT_CORRIGIR = true.
  */
 public class LimelightPose {
 
-    public static boolean CORRIGIR = false;     // false = não corrige nada (teste antes de ligar!)
-    public static boolean MOSTRAR_TESTE = false;// true = mostra a posição da câmera na telemetria (para testar)
     public static int PIPELINE_APRILTAG = 2;    // número do pipeline de AprilTag na limelight
     public static double ROTACAO_GRAUS = 0;     // giro entre o campo da limelight e o do Pedro (0/90/180/270)
     public static double CENTRO_POL = 70.75;    // centro do campo no Pedro (141.5 / 2)
@@ -88,7 +88,7 @@ public class LimelightPose {
         llY = eixoY - (TorretaConstantes.EIXO_FRENTE * Math.sin(h) + TorretaConstantes.EIXO_ESQUERDA * Math.cos(h));
         diferenca = Math.hypot(llX - odometria.x(), llY - odometria.y());
 
-        if (!CORRIGIR) { status = "só mostrando (CORRIGIR = false)"; return null; }
+        if (!Configuracao.LIMELIGHT_CORRIGIR) { status = "só mostrando (Configuracao.LIMELIGHT_CORRIGIR = false)"; return null; }
         if (velocidadeRobo > VEL_MAX_POL_S) { status = "robô andando"; return null; }
         if (!torretaParada) { status = "torreta girando"; return null; }
         if (diferenca > SALTO_MAX_POL) { status = "leitura longe demais: ignorada"; return null; }
@@ -100,7 +100,7 @@ public class LimelightPose {
     }
 
     public void telemetria(Telemetry telemetry) {
-        if (!CORRIGIR && !MOSTRAR_TESTE) return;   // desligada: não ocupa a telemetria da partida
+        if (!Configuracao.LIMELIGHT_CORRIGIR && !Configuracao.MOSTRAR_TESTE_LIMELIGHT) return;   // desligada: não ocupa a telemetria da partida
         if (Double.isNaN(llX)) {
             telemetry.addData("Limelight", status);
         } else {

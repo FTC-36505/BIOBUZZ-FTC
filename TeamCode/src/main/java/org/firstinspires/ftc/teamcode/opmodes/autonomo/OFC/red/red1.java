@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.red;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
@@ -25,7 +27,7 @@ import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.Lancador;
 import org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.AutoBase;
 
 // 1) atira do lugar de partida
-// 2) vai para o garden; se a limelight vir o alvo (em até TEMPO_LIME_S), atira
+// 2) vai para o garden; se a limelight vir o alvo (em até Configuracao.AUTO_TEMPO_LIME_S), atira
 // 3) vai para o atira2; se a limelight vir o alvo, atira
 // 4) estaciona
 // O shooter fica LIGADO do começo até antes do park: assim não precisa acelerar de novo em cada tiro.
@@ -40,12 +42,8 @@ public class red1 extends AutoBase {
     Servo compres;
     Limelight3A limelight;
 
-    // ===================== AJUSTES DE TEMPO (testem e vão diminuindo aos poucos) =====================
-    static final double ESPERA_SHOOTER_S = 2.5;   // espera NO MÁXIMO isso o shooter chegar na velocidade
-    static final double PULSO_LIGADO_MS = 350;    // cada pulso fica ligado isso   (antes 500)
-    static final double PULSO_DESLIGADO_MS = 250; // e desligado isso              (antes 500)
+    // (os tempos de tiro, pulsos e procura da limelight ficam na classe Configuracao)
     static final double MIRA_MAX_MS = 1500;       // espera NO MÁXIMO isso a torreta apontar
-    static final double TEMPO_LIME_S = 0.5;       // tempo que a limelight tem para ver o alvo em cada ponto
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -132,9 +130,9 @@ public class red1 extends AutoBase {
     }
 
     // Espera o shooter chegar na velocidade (pelo encoder).
-    // Se ele já acelerou no caminho/na procura, passa direto. No máximo ESPERA_SHOOTER_S.
+    // Se ele já acelerou no caminho/na procura, passa direto. No máximo Configuracao.AUTO_ESPERA_SHOOTER_S.
     private Command esperarShooter() {
-        return waitUntil(() -> shooter.naVelocidade() || tempoShooter.seconds() >= ESPERA_SHOOTER_S);
+        return waitUntil(() -> shooter.naVelocidade() || tempoShooter.seconds() >= Configuracao.AUTO_ESPERA_SHOOTER_S);
     }
 
     // Espera a torreta apontar para o alvo, no máximo MIRA_MAX_MS
@@ -147,9 +145,9 @@ public class red1 extends AutoBase {
         Command[] passos = new Command[vezes * 4];
         for (int i = 0; i < vezes; i++) {
             passos[i * 4]     = instant(() -> { intakeIn.setPower(1); intakeEx.setPower(1); });
-            passos[i * 4 + 1] = waitMs(PULSO_LIGADO_MS);
+            passos[i * 4 + 1] = waitMs(Configuracao.AUTO_PULSO_LIGADO_MS);
             passos[i * 4 + 2] = instant(() -> { intakeIn.setPower(0); intakeEx.setPower(0); });
-            passos[i * 4 + 3] = waitMs(PULSO_DESLIGADO_MS);
+            passos[i * 4 + 3] = waitMs(Configuracao.AUTO_PULSO_DESLIGADO_MS);
         }
         return sequential(passos);
     }
@@ -164,10 +162,10 @@ public class red1 extends AutoBase {
         );
     }
 
-    // Dá TEMPO_LIME_S para a limelight ver o alvo; viu = atira, não viu = segue
+    // Dá Configuracao.AUTO_TEMPO_LIME_S para a limelight ver o alvo; viu = atira, não viu = segue
     private Command lime() {
         return sequential(
-                procurarAlvo(TEMPO_LIME_S),
+                procurarAlvo(Configuracao.AUTO_TEMPO_LIME_S),
                 conditional(() -> viuAlvo, atirar(4), instant(() -> { }))
         );
     }

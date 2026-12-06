@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -39,7 +41,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *     - a torreta MIRA o alvo mais próximo da aliança o tempo todo;
  *     - salva a pose a cada ciclo: quando o auto termina, o TeleOp continua da pose FINAL,
  *       já sabendo a aliança;
- *     - PARK GARANTIDO: se a rotina ainda não terminou aos TEMPO_PARK_S segundos, ela é cancelada,
+ *     - PARK GARANTIDO: se a rotina ainda não terminou aos Configuracao.TEMPO_PARK_S segundos, ela é cancelada,
  *       os mecanismos param e o robô vai em linha reta da posição atual até poseDoPark().
  */
 public abstract class AutoBase extends LinearOpMode {
@@ -49,7 +51,6 @@ public abstract class AutoBase extends LinearOpMode {
     private int ponto = -1;   // alvo da torreta (-1 = ainda não escolhido)
 
     // ---- PARK GARANTIDO ----
-    public static double TEMPO_PARK_S = 25;   // com esse tempo de auto, larga tudo e vai estacionar
     private final ElapsedTime tempoAuto = new ElapsedTime();
     private boolean rotinaTerminou = false;
     private boolean indoEstacionar = false;
@@ -122,7 +123,7 @@ public abstract class AutoBase extends LinearOpMode {
 
             // PARK GARANTIDO: o tempo acabando e a rotina não terminou -> cancela e vai estacionar
             Pose park = poseDoPark();
-            if (park != null && !rotinaTerminou && !indoEstacionar && tempoAuto.seconds() >= TEMPO_PARK_S) {
+            if (Configuracao.PARK_GARANTIDO && park != null && !rotinaTerminou && !indoEstacionar && tempoAuto.seconds() >= Configuracao.TEMPO_PARK_S) {
                 indoEstacionar = true;
                 Scheduler.cancel(rotinaCompleta);
                 pararMecanismos();
@@ -148,7 +149,8 @@ public abstract class AutoBase extends LinearOpMode {
         ponto = TorretaAlvos.maisProximo(azul(), pose.x(), pose.y(), ponto);
         double[] alvo = TorretaAlvos.alvo(azul(), ponto);
         torreta.setAlvo(alvo[0], alvo[1]);
-        torreta.setEstado(TorretaMotor.Estado.MIRA);
+        // Configuracao.TORRETA_MIRA = false: a torreta fica parada para a frente (descanso)
+        torreta.setEstado(Configuracao.TORRETA_MIRA ? TorretaMotor.Estado.MIRA : TorretaMotor.Estado.DESCANSO);
         torreta.atualizar(pose);
     }
 }

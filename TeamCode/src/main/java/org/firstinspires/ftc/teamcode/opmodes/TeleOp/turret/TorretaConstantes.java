@@ -48,8 +48,7 @@ public class TorretaConstantes {
     public static double EIXO_FRENTE = 0.486;
     public static double EIXO_ESQUERDA = 0;
 
-    // Desvio fixo da mira (graus). Se a torreta sempre aponta uns graus para um lado, corrija aqui.
-    public static double AJUSTE_MIRA_GRAUS = 0;
+    // (o AJUSTE_MIRA_GRAUS, desvio fixo da mira, agora fica na classe Configuracao)
 
     // Ângulo onde a torreta descansa quando não está mirando (0 = frente do robô, onde fica o intake).
     public static double ANGULO_DESCANSO_GRAUS = 0;

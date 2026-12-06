@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -22,24 +24,21 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * a classe volta sozinha para o modo potência (setPower), igual era antes, e avisa na telemetria.
  *
  * CALIBRAR VEL_MAX_TICKS (uma vez): no FullBot, coloquem a potência em 1.00 (D-pad ↑), segurem o RB
- * com USAR_VELOCIDADE = false e MOSTRAR_TESTE = true e vejam "Shooter vel" na telemetria. Esse número é o VEL_MAX_TICKS.
+ * com Configuracao.USAR_VELOCIDADE = false e Configuracao.MOSTRAR_TESTE_SHOOTER = true e vejam "Shooter vel" na telemetria. Esse número é o VEL_MAX_TICKS.
  *
- * SEM ENCODER: COMPENSAÇÃO DE BATERIA (COMPENSAR_BATERIA = true)
- *   A potência é multiplicada por  V_REFERENCIA / voltagem agora.
+ * SEM ENCODER: COMPENSAÇÃO DE BATERIA (Configuracao.COMPENSAR_BATERIA = true)
+ *   A potência é multiplicada por  Configuracao.V_REFERENCIA / voltagem agora.
  *   Bateria cheia (13 V) -> manda a potência normal. Bateria fraca (12 V) -> manda ~8% a mais.
  *   Assim o shooter gira parecido do começo ao fim da partida.
- *   V_REFERENCIA = voltagem da bateria quando vocês acharam a potência boa (bateria carregada ~13 V).
+ *   Configuracao.V_REFERENCIA = voltagem da bateria quando vocês acharam a potência boa (bateria carregada ~13 V).
  */
 public class Lancador {
 
-    public static boolean USAR_VELOCIDADE = false;  // true = por velocidade (só depois de calibrar VEL_MAX_TICKS)
     // false = setPower, igual era antes
     public static double VEL_MAX_TICKS = 2800;      // ticks/s do shooter na potência 1 (calibrar, veja acima)
     public static double TOLERANCIA = 0.05;         // até 5% de diferença = "na velocidade"
     public static double TEMPO_SEM_ENCODER_S = 1.0; // girando sem ler velocidade por isso = encoder desligado
 
-    public static boolean COMPENSAR_BATERIA = true; // no modo potência: corrige pela voltagem da bateria
-    public static double V_REFERENCIA = 13.0;       // voltagem em que a potência "certa" foi achada
 
     private final DcMotorEx motor;
     private double potencia = 0;             // potência pedida (0 a 1)
@@ -53,7 +52,7 @@ public class Lancador {
     public Lancador(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, "shooter");
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        motor.setMode(USAR_VELOCIDADE ? DcMotor.RunMode.RUN_USING_ENCODER : DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        motor.setMode(Configuracao.USAR_VELOCIDADE ? DcMotor.RunMode.RUN_USING_ENCODER : DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         for (VoltageSensor v : hardwareMap.voltageSensor) {
             sensorBateria = v;
@@ -104,7 +103,7 @@ public class Lancador {
     }
 
     private boolean modoVelocidade() {
-        return USAR_VELOCIDADE && !semEncoder;
+        return Configuracao.USAR_VELOCIDADE && !semEncoder;
     }
 
     private void aplicar() {
@@ -112,10 +111,10 @@ public class Lancador {
         else motor.setPower(Math.min(1, potencia * fatorBateria()));
     }
 
-    // V_REFERENCIA / voltagem agora (1 = sem correção). Limitado entre 0.85 e 1.25 por segurança.
+    // Configuracao.V_REFERENCIA / voltagem agora (1 = sem correção). Limitado entre 0.85 e 1.25 por segurança.
     private double fatorBateria() {
-        if (!COMPENSAR_BATERIA || voltagem < 9) return 1;
-        return Math.max(0.85, Math.min(1.25, V_REFERENCIA / voltagem));
+        if (!Configuracao.COMPENSAR_BATERIA || voltagem < 9) return 1;
+        return Math.max(0.85, Math.min(1.25, Configuracao.V_REFERENCIA / voltagem));
     }
 
     // Lê a voltagem e suaviza (a voltagem pula quando as rodas puxam muita corrente)
@@ -126,11 +125,10 @@ public class Lancador {
         voltagem = (primeiraVez || voltagem == 0) ? v : voltagem + 0.2 * (v - voltagem);
     }
 
-    public static boolean MOSTRAR_TESTE = false;   // true = mostra velocidade/bateria do shooter (para testar)
 
-    // Na partida não mostra nada. Com MOSTRAR_TESTE = true mostra os números.
+    // Na partida não mostra nada. Com Configuracao.MOSTRAR_TESTE_SHOOTER = true mostra os números.
     public void telemetria(Telemetry telemetry) {
-        if (!MOSTRAR_TESTE) return;
+        if (!Configuracao.MOSTRAR_TESTE_SHOOTER) return;
         if (semEncoder) {
             telemetry.addLine("SHOOTER SEM ENCODER: usando potência");
             return;

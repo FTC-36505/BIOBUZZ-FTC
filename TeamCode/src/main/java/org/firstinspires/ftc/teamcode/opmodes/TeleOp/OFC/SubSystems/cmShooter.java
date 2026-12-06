@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems;
 
+import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
+
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -17,16 +19,16 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * (o motor do shooter é controlado por VELOCIDADE pela classe Lancador; a "potência" vira velocidade lá)
  *
  * GAMEPAD 1 (segurando):
- *   RB          = shooter na potência escolhida (com AUMENTO_NECTAR no modo nectar) | solto: POT_ESPERA
- *   D-pad ↑ / ↓ = potência +PASSO / -PASSO (começa em POT_INICIAL)
- *   Y           = compressão COMP_Y
- *   LB          = compressão COMP_POLEN (ou COMP_NECTAR no modo nectar)
- *                 sem Y e sem LB: COMP_ESPERA
+ *   RB          = shooter na potência escolhida (com Configuracao.AUMENTO_NECTAR no modo nectar) | solto: POT_ESPERA
+ *   D-pad ↑ / ↓ = potência +PASSO / -PASSO (começa em Configuracao.POT_INICIAL)
+ *   Y           = compressão Configuracao.COMP_Y
+ *   LB          = compressão Configuracao.COMP_POLEN (ou Configuracao.COMP_NECTAR no modo nectar)
+ *                 sem Y e sem LB: Configuracao.COMP_ESPERA
  *   B           = intake interno ao contrário
  *   A           = intake interno puxando
  *
  * MODO NECTAR: o sensor vê um nectar NOVO da aliança -> começa a contar:
- *   a potência muda na hora; a compressão espera ESPERA_NECTAR s e fica em COMP_NECTAR por TEMPO_NECTAR s.
+ *   a potência muda na hora; a compressão espera ESPERA_NECTAR s e fica em Configuracao.COMP_NECTAR por TEMPO_NECTAR s.
  *
  * EJEÇÃO: o sensor vê nectar INIMIGO -> por TEMPO_EJETAR s o intake interno gira ao contrário e o
  *   shooter fica em POT_ESPERA (o intake externo também gira ao contrário: veja a classe intake).
@@ -34,19 +36,13 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 public class cmShooter {
 
     // ===================== VALORES: mude só aqui =====================
-    public static double POT_INICIAL = 0.72;      // potência do shooter no começo do TeleOp
     public static double PASSO = 0.02;            // quanto cada aperto no D-pad muda
     public static double POT_ESPERA = 0.3;        // shooter com o RB solto
-    public static double AUMENTO_NECTAR = -0.3;   // somado à potência no modo nectar (0 = não muda)
     public static double VEL_INTERNO = 1.0;       // intake interno
 
-    public static final double COMP_POLEN = 0.4;  // LB
-    public static final double COMP_NECTAR = 0.6; // LB no modo nectar
-    public static final double COMP_ESPERA = 0.25;// sem LB e sem Y
-    public static final double COMP_Y = 0.6;      // Y
 
-    public static double ESPERA_NECTAR = 2.5;     // s depois de detectar até a compressão ir para COMP_NECTAR
-    public static double TEMPO_NECTAR = 3.0;      // s que a compressão fica em COMP_NECTAR
+    public static double ESPERA_NECTAR = 2.5;     // s depois de detectar até a compressão ir para Configuracao.COMP_NECTAR
+    public static double TEMPO_NECTAR = 3.0;      // s que a compressão fica em Configuracao.COMP_NECTAR
     public static double TEMPO_EJETAR = 1.5;      // s ejetando o nectar inimigo
 
     // ===================== HARDWARE =====================
@@ -56,7 +52,7 @@ public class cmShooter {
     NormalizedColorSensor sensor;
 
     // ===================== ESTADO =====================
-    double potManual = POT_INICIAL;               // potência escolhida no D-pad
+    double potManual = Configuracao.POT_INICIAL;               // potência escolhida no D-pad
     boolean cimaAntes = false, baixoAntes = false;
 
     boolean modoNectar = false;
@@ -81,7 +77,7 @@ public class cmShooter {
         intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
 
         compressao = hardwareMap.get(Servo.class, "compressao");
-        compressao.setPosition(COMP_ESPERA);
+        compressao.setPosition(Configuracao.COMP_ESPERA);
 
         sensor = hardwareMap.get(NormalizedColorSensor.class, "sensor-torreta");
         if (sensor instanceof SwitchableLight) ((SwitchableLight) sensor).enableLight(true);
@@ -126,16 +122,16 @@ public class cmShooter {
 
         // ---- 4. RB: shooter ----
         if (gamepad1.right_bumper) {
-            double p = modoNectar ? potManual + AUMENTO_NECTAR : potManual;
+            double p = modoNectar ? potManual + Configuracao.AUMENTO_NECTAR : potManual;
             definirShooter(Math.max(0, Math.min(1, p)));
         } else {
             definirShooter(POT_ESPERA);
         }
 
         // ---- 5. Y / LB: compressão ----
-        if (gamepad1.y) compressao.setPosition(COMP_Y);
-        else if (gamepad1.left_bumper) compressao.setPosition(compNectar ? COMP_NECTAR : COMP_POLEN);
-        else compressao.setPosition(COMP_ESPERA);
+        if (gamepad1.y) compressao.setPosition(Configuracao.COMP_Y);
+        else if (gamepad1.left_bumper) compressao.setPosition(compNectar ? Configuracao.COMP_NECTAR : Configuracao.COMP_POLEN);
+        else compressao.setPosition(Configuracao.COMP_ESPERA);
 
         // ---- 6. B / A: intake interno ----
         if (gamepad1.b) intakeInterno.setPower(-VEL_INTERNO);
