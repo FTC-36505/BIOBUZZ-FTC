@@ -8,6 +8,7 @@ import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
+import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
@@ -42,6 +43,7 @@ public class red2 extends AutoBase {
     static final double MIRA_MAX_MS = 1500;       // espera NO MÁXIMO isso a torreta apontar
     static final double TEMPO_PROCURA_S = 5;      // tempo que a limelight tem para ver algo (antes 10)
     static final double COLETA_MS = 2000;         // tempo parado no flower coletando
+    static final double VEL_FLOWER = 0.35;        // velocidade no pegaFlower e no saiFlower (35%)
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -212,11 +214,13 @@ public class red2 extends AutoBase {
     }
 
     public Path pegaFlower() {
-        return Paths.line(pegaFlowerStart, pegaFlower).linear(pegaFlowerStart, pegaFlower);
+        return Paths.line(pegaFlowerStart, pegaFlower).linear(pegaFlowerStart, pegaFlower)
+                .with(((Foresight) follower.algorithm()).config.maxPathSpeed.at(VEL_FLOWER));   // 35%
     }
 
     public Path saiFlower() {
-        return Paths.line(saiFlowerStart, saiFlower).linear(saiFlowerStart, saiFlower);
+        return Paths.line(saiFlowerStart, saiFlower).linear(saiFlowerStart, saiFlower)
+                .with(((Foresight) follower.algorithm()).config.maxPathSpeed.at(VEL_FLOWER));   // 35%
     }
 
     public Path atira2() {

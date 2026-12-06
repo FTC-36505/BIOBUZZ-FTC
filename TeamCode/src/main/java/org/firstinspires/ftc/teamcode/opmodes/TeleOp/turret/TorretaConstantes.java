@@ -129,18 +129,8 @@ public class TorretaConstantes {
     // Velocidade com que o ângulo manual muda quando se mexe o analógico (graus por segundo).
     public static double MANUAL_VEL_GRAUS_S = 90;
 
-    // ===================== ATIRAR ANDANDO =====================
-    // Com o robô em movimento, a bola sai com a velocidade do robô somada. Por isso a torreta mira
-    // onde o robô vai estar quando a bola sair, e não onde ele está agora.
-
-    public static boolean ATIRAR_ANDANDO = false;   // no TeleOp: liga enquanto segura o LEFT_BUMPER (gamepad 2)
-    public static double ATRASO_TRANSFERENCIA_S = 0.3;  // tempo entre "mandar atirar" e a bola sair
-
-    // Tempo de voo da bola por distância (interpolado entre os pontos da tabela).
-    // ESTES VALORES SÃO DE EXEMPLO: PRECISAM SER MEDIDOS NO ROBÔ.
-    // As distâncias precisam estar em ordem crescente.
-    public static double[] TOF_DIST_POL = {24, 48, 72, 96, 120};
-    public static double[] TOF_S = {0.35, 0.45, 0.65, 0.65, 0.75};
+    // ===================== VELOCIDADE DO ROBÔ =====================
+    // Usada para saber se o robô está parado o suficiente para atirar (isApontada / boaParaAtirar).
 
     public static double VEL_POSE_ALFA = 0.3;          // filtro da velocidade do robô (calculada pela variação da pose)
     public static double VEL_ROBO_MAX_POL_S = 120;     // ignora leituras de velocidade acima disso (saltos de pose)

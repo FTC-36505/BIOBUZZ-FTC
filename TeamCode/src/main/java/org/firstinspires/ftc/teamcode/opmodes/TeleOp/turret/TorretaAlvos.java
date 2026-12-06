@@ -16,11 +16,11 @@ package org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret;
 public class TorretaAlvos {
 
     // Alvos da aliança AZUL (x, y)
-    public static double AZUL_NECTAR_X = 84.04, AZUL_NECTAR_Y = 93.61;
-    public static double AZUL_HIVE_X = 84.04, AZUL_HIVE_Y = 53.2;
+    public static double AZUL_NECTAR_X = 84.04, AZUL_NECTAR_Y = 87.78;
+    public static double AZUL_HIVE_X = 84.04, AZUL_HIVE_Y = 53.76;
     // Alvos da aliança VERMELHA (x, y)
-    public static double VERM_NECTAR_X = 57.68, VERM_NECTAR_Y = 54.51;
-    public static double VERM_HIVE_X = 57.31, VERM_HIVE_Y = 86.66;
+    public static double VERM_NECTAR_X = 57.5, VERM_NECTAR_Y = 53.01;
+    public static double VERM_HIVE_X = 57.68, VERM_HIVE_Y = 86.84;
 
     // Na escolha automática, só troca de alvo se o outro for pelo menos isso mais perto (evita ficar alternando)
     // Esse tipo de folga se chama "histerese".

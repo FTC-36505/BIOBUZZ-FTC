@@ -58,7 +58,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * GAMEPAD 2 (piloto)
  *     analógico esq.     = anda (field centric quando a pose é conhecida)
  *     analógico dir. X   = gira
- *     LEFT_BUMPER segurar = ATIRAR ANDANDO + modo lento (soltou, desliga os dois)
+ *     LEFT_BUMPER segurar = modo lento (rodas mais devagar, para mirar com calma)
  *     Y                  = redefine a "frente" para onde o robô está virado agora
  *     X                  = RESET DA POSE no canto da aliança (robô encostado no canto)
  *     (FullBot) A        = liga/desliga o intake externo
@@ -201,9 +201,6 @@ public class TorretaTeleOp extends OpMode {
         dEsqAntes = gamepad1.dpad_left;
         xAntes = gamepad2.x;
 
-        // atirar andando começa desligado (só liga segurando o LB do gamepad 2)
-        TorretaConstantes.ATIRAR_ANDANDO = false;
-
         relogio.reset();
         tempoAnterior = 0;
     }
@@ -263,7 +260,7 @@ public class TorretaTeleOp extends OpMode {
         torreta.adicionarTelemetria(telemetry);
         telemetry.addData("Alvo", "%s (%s)", ponto == 0 ? "nectar" : "outro lado da hive",
                 alvoAutomatico ? "auto" : "manual");
-        if (TorretaConstantes.ATIRAR_ANDANDO) telemetry.addLine("ATIRAR ANDANDO (robô lento)");
+        if (gamepad2.left_bumper) telemetry.addLine("MODO LENTO");
         telemetriaExtra();   // gancho para classes filhas
         telemetry.update();
     }
@@ -282,9 +279,8 @@ public class TorretaTeleOp extends OpMode {
 
     @Override
     public void stop() {
-        // ao terminar o programa, desliga a torreta e o atirar andando
+        // ao terminar o programa, desliga a torreta
         torreta.parar();
-        TorretaConstantes.ATIRAR_ANDANDO = false;
     }
 
     // ===================== ESCOLHAS NA PARTIDA =====================
@@ -306,10 +302,6 @@ public class TorretaTeleOp extends OpMode {
         boolean mira = gamepad1.left_stick_button && gamepad1.right_stick_button;
         if (mira && !miraAntes) mirarLigado = !mirarLigado;
         miraAntes = mira;
-
-        // GAMEPAD 2, LEFT_BUMPER segurado = ATIRAR ANDANDO ligado (e as rodas ficam lentas, em rodar())
-        // (o RIGHT_BUMPER do gamepad 2 agora é o intake externo)
-        TorretaConstantes.ATIRAR_ANDANDO = gamepad2.left_bumper;
     }
 
     // ===================== RESET NO CANTO =====================
@@ -333,7 +325,7 @@ public class TorretaTeleOp extends OpMode {
         double comandoLateral = gamepad2.left_stick_x;
         double comandoGiro = gamepad2.right_stick_x;
         double limiteRodas = .9;   // potência máxima normal das rodas
-        double trAnda = .4;        // potência máxima no modo lento (enquanto atira andando)
+        double limiteLento = .4;   // potência máxima no modo lento (LB do gamepad 2 segurado)
 
         // redefine a "frente" para onde o robô está virado agora
         if (poseConhecida && gamepad2.y) offsetHeading = follower.pose().heading();
@@ -359,8 +351,8 @@ public class TorretaTeleOp extends OpMode {
         double potenciaTrasEsquerda   = (frenteCampo - lateralCampo + comandoGiro) / maior;
         double potenciaTrasDireita    = (frenteCampo + lateralCampo - comandoGiro) / maior;
 
-        // atirando andando (LEFT_BUMPER do gamepad 2 segurado): potência do modo lento; senão a normal
-        double limite = TorretaConstantes.ATIRAR_ANDANDO ? trAnda : limiteRodas;
+        // LEFT_BUMPER do gamepad 2 segurado: potência do modo lento; senão a normal
+        double limite = gamepad2.left_bumper ? limiteLento : limiteRodas;
         rodaFrenteDireita.setPower(potenciaFrenteDireita * limite);
         rodaFrenteEsquerda.setPower(potenciaFrenteEsquerda * limite);
         rodaTrasEsquerda.setPower(potenciaTrasEsquerda * limite);

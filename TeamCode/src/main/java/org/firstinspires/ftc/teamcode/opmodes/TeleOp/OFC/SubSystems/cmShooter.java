@@ -36,7 +36,7 @@ public class cmShooter {
     public static double POT_INICIAL = 0.72;      // potência do shooter no começo do TeleOp
     public static double PASSO = 0.02;            // quanto cada aperto no D-pad muda
     public static double POT_ESPERA = 0.3;        // shooter com o RB solto
-    public static double AUMENTO_NECTAR = -0.3;   // somado à potência no modo nectar (0 = não muda)
+    public static double AUMENTO_NECTAR = 0;   // somado à potência no modo nectar (0 = não muda)
     public static double VEL_INTERNO = 1.0;       // intake interno
 
     public static final double COMP_POLEN = 0.4;  // LB

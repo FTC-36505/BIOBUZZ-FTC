@@ -85,9 +85,8 @@ public class TorretaMotor {
     private double alvoAnguloAnterior = Double.NaN;
     private double taxaAlvo = 0;                  // com que velocidade esse ângulo está mudando (rad/s)
     private double distancia = Double.NaN;        // distância do eixo da torreta até o alvo
-    private double tempoAdiantamento = 0;
 
-    // velocidade do robô (para atirar andando)
+    // velocidade do robô (para saber se está parado o suficiente para atirar)
     private double poseTempo = Double.NaN;
     private double ultimoX = 0, ultimoY = 0;
     private double velX = 0, velY = 0;
@@ -299,16 +298,8 @@ public class TorretaMotor {
         double pivoX = robo.x() + EIXO_FRENTE * c - EIXO_ESQUERDA * s;
         double pivoY = robo.y() + EIXO_FRENTE * s + EIXO_ESQUERDA * c;
 
-        // ponto de onde a mira é calculada: normalmente o próprio eixo
+        // a mira é calculada a partir do eixo da torreta
         double mx = pivoX, my = pivoY;
-        tempoAdiantamento = 0;
-        // atirando andando: usa onde o robô vai estar quando a bola sair
-        if (ATIRAR_ANDANDO) {
-            double[] adiantado = adiantar(pivoX, pivoY, velX, velY, alvoX, alvoY);
-            mx = adiantado[0];
-            my = adiantado[1];
-            tempoAdiantamento = adiantado[2];
-        }
 
         // Conta principal da mira:
         //   atan2(dy, dx) = direção do alvo no CAMPO;
@@ -342,32 +333,6 @@ public class TorretaMotor {
             taxaAlvo += FF_FILTRO_ALFA * (taxa - taxaAlvo);
         }
         alvoAnguloAnterior = alvoAngulo;
-    }
-
-    /** Onde o robô vai estar quando a bola sair. Retorna {x, y, tempo}. */
-    private double[] adiantar(double x, double y, double vx, double vy, double ax, double ay) {
-        // o tempo de voo depende da distância, e a distância depende de onde o robô estará:
-        // por isso o cálculo é repetido algumas vezes (iteração) até estabilizar
-        double t = ATRASO_TRANSFERENCIA_S + tempoDeVoo(Math.hypot(ax - x, ay - y));
-        for (int i = 0; i < 3; i++) {
-            t = ATRASO_TRANSFERENCIA_S
-                    + tempoDeVoo(Math.hypot(ax - (x + vx * t), ay - (y + vy * t)));
-        }
-        // posição futura = posição atual + velocidade * tempo
-        return new double[]{x + vx * t, y + vy * t, t};
-    }
-
-    // Tempo de voo da bola para uma distância, por interpolação linear na tabela TOF_DIST_POL / TOF_S
-    private static double tempoDeVoo(double distancia) {
-        int n = Math.min(TOF_DIST_POL.length, TOF_S.length);
-        if (distancia <= TOF_DIST_POL[0]) return TOF_S[0];
-        for (int i = 1; i < n; i++) {
-            if (distancia <= TOF_DIST_POL[i]) {
-                double t = (distancia - TOF_DIST_POL[i - 1]) / (TOF_DIST_POL[i] - TOF_DIST_POL[i - 1]);
-                return TOF_S[i - 1] + t * (TOF_S[i] - TOF_S[i - 1]);
-            }
-        }
-        return TOF_S[n - 1];
     }
 
     // ===================== AUXILIARES =====================
@@ -415,7 +380,6 @@ public class TorretaMotor {
     public boolean isSentidoErrado() { return sentidoErrado; }
     public boolean isAlcancavel() { return TorretaControlador.dentroDosLimites(alvoAngulo); }
     public double getVelocidadeRobo() { return Math.hypot(velX, velY); }
-    public double getTempoAdiantamento() { return tempoAdiantamento; }
 
     /** Uma frase curta com a situação da torreta (para a telemetria). */
     public String getStatus() {
