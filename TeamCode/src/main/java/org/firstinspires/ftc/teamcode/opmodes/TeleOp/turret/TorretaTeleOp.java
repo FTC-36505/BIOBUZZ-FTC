@@ -59,6 +59,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *     analógico esq.     = anda (field centric quando a pose é conhecida)
  *     analógico dir. X   = gira
  *     LEFT_BUMPER segurar = modo lento (rodas mais devagar, para mirar com calma)
+ *     BACK segurar       = desliga a PROTEÇÃO DA HIVE enquanto segura (se a odometria errar)
  *     Y                  = redefine a "frente" para onde o robô está virado agora
  *     X                  = RESET DA POSE no canto da aliança (robô encostado no canto)
  *     (FullBot) A        = liga/desliga o intake externo
@@ -246,7 +247,7 @@ public class TorretaTeleOp extends OpMode {
 
         // atualiza a torreta (calcula a mira e manda a potência), roda as rodas e os outros subsistemas
         torreta.atualizar(pose);
-        rodar();
+        rodar(dt);
         subsistemas();   // gancho para classes filhas (ex.: FullBot com shooter e intake)
 
         // telemetria: só o essencial
@@ -261,6 +262,7 @@ public class TorretaTeleOp extends OpMode {
         telemetry.addData("Alvo", "%s (%s)", ponto == 0 ? "nectar" : "outro lado da hive",
                 alvoAutomatico ? "auto" : "manual");
         if (gamepad2.left_bumper) telemetry.addLine("MODO LENTO");
+        if (freandoHive) telemetry.addLine("PROTEÇÃO DA HIVE: freando");
         telemetriaExtra();   // gancho para classes filhas
         telemetry.update();
     }
@@ -319,7 +321,25 @@ public class TorretaTeleOp extends OpMode {
 
     // ===================== RODAS (GAMEPAD 2, FIELD CENTRIC) =====================
 
-    public void rodar() {
+    // ---- SUAVIDADE: quanto a potência de cada roda pode mudar por segundo ----
+    // 3.0 = vai de 0 até 1 em ~0,33 s. Menor = mais suave (e mais "lento" para responder).
+    public static double ACELERACAO = 3.0;     // aumentando a potência
+    public static double DESACELERACAO = 4.5;  // diminuindo / parando (um pouco mais rápido, para frear bem)
+    double pFE = 0, pFD = 0, pTE = 0, pTD = 0; // potência atual de cada roda (já suavizada)
+
+    // ---- PROTEÇÃO DA HIVE: não deixa o robô andar para dentro da estrutura (precisa da pose) ----
+    public static boolean PROTECAO_HIVE = true;
+    // retângulo da estrutura da hive no campo (polegadas, do obstáculo do Pedro Pathing Visualizer)
+    public static double HIVE_X_MIN = 44.4, HIVE_X_MAX = 98.2;
+    public static double HIVE_Y_MIN = 48.6, HIVE_Y_MAX = 91.7;
+    // o robô é tratado como um círculo: distância do centro do chassi até o ponto MAIS LONGE do robô
+    // (canto do chassi, ou intake/torreta se sobrarem para fora). Meçam e ajustem.
+    public static double RAIO_ROBO = 12;
+    public static double MARGEM_HIVE = 1.5;    // para a essa distância antes de encostar (erro da odometria)
+    public static double ZONA_FREIO_HIVE = 10; // começa a frear essa distância antes da margem
+    boolean freandoHive = false;               // só para a telemetria
+
+    public void rodar(double dt) {
         // leitura dos analógicos (o Y do analógico vem invertido: para frente é negativo)
         double comandoFrente = -gamepad2.left_stick_y;
         double comandoLateral = gamepad2.left_stick_x;
@@ -329,6 +349,14 @@ public class TorretaTeleOp extends OpMode {
 
         // redefine a "frente" para onde o robô está virado agora
         if (poseConhecida && gamepad2.y) offsetHeading = follower.pose().heading();
+
+        // PROTEÇÃO DA HIVE: corta a parte do comando que leva o robô para dentro da hive
+        freandoHive = false;
+        if (PROTECAO_HIVE && poseConhecida && !gamepad2.back) {
+            double[] c = protegerHive(comandoFrente, comandoLateral);
+            comandoFrente = c[0];
+            comandoLateral = c[1];
+        }
 
         // Sem pose conhecida: robô-cêntrico (heading 0). Com pose: field centric.
         double heading = poseConhecida ? follower.pose().heading() - offsetHeading : 0;
@@ -345,17 +373,74 @@ public class TorretaTeleOp extends OpMode {
         double maior = Math.max(1.0,
                 Math.abs(frenteCampo) + Math.abs(lateralCampo) + Math.abs(comandoGiro));
 
-        // fórmula do mecanum: cada roda soma ou subtrai frente, lateral e giro de um jeito diferente
-        double potenciaFrenteEsquerda = (frenteCampo + lateralCampo + comandoGiro) / maior;
-        double potenciaFrenteDireita  = (frenteCampo - lateralCampo - comandoGiro) / maior;
-        double potenciaTrasEsquerda   = (frenteCampo - lateralCampo + comandoGiro) / maior;
-        double potenciaTrasDireita    = (frenteCampo + lateralCampo - comandoGiro) / maior;
-
         // LEFT_BUMPER do gamepad 2 segurado: potência do modo lento; senão a normal
         double limite = gamepad2.left_bumper ? limiteLento : limiteRodas;
-        rodaFrenteDireita.setPower(potenciaFrenteDireita * limite);
-        rodaFrenteEsquerda.setPower(potenciaFrenteEsquerda * limite);
-        rodaTrasEsquerda.setPower(potenciaTrasEsquerda * limite);
-        rodaTrasDireita.setPower(potenciaTrasDireita * limite);
+
+        // fórmula do mecanum: cada roda soma ou subtrai frente, lateral e giro de um jeito diferente
+        double alvoFE = (frenteCampo + lateralCampo + comandoGiro) / maior * limite;
+        double alvoFD = (frenteCampo - lateralCampo - comandoGiro) / maior * limite;
+        double alvoTE = (frenteCampo - lateralCampo + comandoGiro) / maior * limite;
+        double alvoTD = (frenteCampo + lateralCampo - comandoGiro) / maior * limite;
+
+        // SUAVIDADE: cada roda vai chegando no valor pedido aos poucos (sem trancos)
+        pFE = rampa(pFE, alvoFE, dt);
+        pFD = rampa(pFD, alvoFD, dt);
+        pTE = rampa(pTE, alvoTE, dt);
+        pTD = rampa(pTD, alvoTD, dt);
+
+        rodaFrenteEsquerda.setPower(pFE);
+        rodaFrenteDireita.setPower(pFD);
+        rodaTrasEsquerda.setPower(pTE);
+        rodaTrasDireita.setPower(pTD);
+    }
+
+    // Leva "atual" em direção a "alvo", mudando no máximo ACELERACAO (ou DESACELERACAO) por segundo
+    double rampa(double atual, double alvo, double dt) {
+        if (dt <= 0 || dt > 0.2) dt = 0.02;   // primeiro ciclo / travada: usa um ciclo normal
+        // está aumentando a força no mesmo sentido? acelera. Senão (diminuindo ou invertendo)? desacelera
+        boolean aumentando = Math.abs(alvo) > Math.abs(atual) && alvo * atual >= 0;
+        double passo = (aumentando ? ACELERACAO : DESACELERACAO) * dt;
+        if (alvo > atual) return Math.min(alvo, atual + passo);
+        return Math.max(alvo, atual - passo);
+    }
+
+    // Recebe o comando do analógico (frente, lateral) e devolve o comando "seguro".
+    // Ideia: acha o ponto da hive mais perto do robô. Se o robô está perto e o comando aponta PARA a hive,
+    // essa parte do comando é reduzida (até zero quando encosta na margem). Andar de lado e se afastar continuam livres.
+    double[] protegerHive(double frente, double lateral) {
+        Pose p = follower.pose();
+
+        // ponto da hive mais perto do centro do robô
+        double px = Range.clip(p.x(), HIVE_X_MIN, HIVE_X_MAX);
+        double py = Range.clip(p.y(), HIVE_Y_MIN, HIVE_Y_MAX);
+        double dx = p.x() - px, dy = p.y() - py;
+        double dist = Math.hypot(dx, dy);
+        if (dist < 1e-6) return new double[]{frente, lateral};   // "dentro" da hive (odometria errada): não mexe
+
+        // direção que AFASTA da hive (vetor unitário, no campo)
+        double nx = dx / dist, ny = dy / dist;
+
+        // quanto falta para a borda do robô chegar na margem
+        double folga = dist - RAIO_ROBO - MARGEM_HIVE;
+        double k = Range.clip(folga / ZONA_FREIO_HIVE, 0, 1);   // 1 = longe (livre) ... 0 = na margem (bloqueia)
+        if (k >= 1) return new double[]{frente, lateral};
+
+        // comando do analógico em coordenadas do CAMPO
+        // (a "frente" do analógico aponta para offsetHeading; a "direita" aponta para offsetHeading - 90°)
+        double c = Math.cos(offsetHeading), s = Math.sin(offsetHeading);
+        double vx = frente * c + lateral * s;
+        double vy = frente * s - lateral * c;
+
+        // parte do comando que vai PARA a hive (negativa = indo para a hive)
+        double vn = vx * nx + vy * ny;
+        if (vn >= 0) return new double[]{frente, lateral};   // se afastando ou de lado: livre
+
+        // reduz só essa parte: na margem ela some, longe ela fica inteira
+        vx -= vn * nx * (1 - k);
+        vy -= vn * ny * (1 - k);
+        freandoHive = true;
+
+        // volta para frente/lateral do analógico
+        return new double[]{vx * c + vy * s, vx * s - vy * c};
     }
 }
