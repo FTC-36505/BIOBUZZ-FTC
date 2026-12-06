@@ -14,6 +14,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 /*
  * SHOOTER + COMPRESSÃO + INTAKE INTERNO + SENSOR DE COR (na torreta)
+ * (o motor do shooter é controlado por VELOCIDADE pela classe Lancador; a "potência" vira velocidade lá)
  *
  * GAMEPAD 1 (segurando):
  *   RB          = shooter na potência escolhida (com AUMENTO_NECTAR no modo nectar) | solto: POT_ESPERA
@@ -36,7 +37,7 @@ public class cmShooter {
     public static double POT_INICIAL = 0.72;      // potência do shooter no começo do TeleOp
     public static double PASSO = 0.02;            // quanto cada aperto no D-pad muda
     public static double POT_ESPERA = 0.3;        // shooter com o RB solto
-    public static double AUMENTO_NECTAR = 0;   // somado à potência no modo nectar (0 = não muda)
+    public static double AUMENTO_NECTAR = -0.3;   // somado à potência no modo nectar (0 = não muda)
     public static double VEL_INTERNO = 1.0;       // intake interno
 
     public static final double COMP_POLEN = 0.4;  // LB
@@ -49,7 +50,8 @@ public class cmShooter {
     public static double TEMPO_EJETAR = 1.5;      // s ejetando o nectar inimigo
 
     // ===================== HARDWARE =====================
-    DcMotor shoot, intakeInterno;
+    Lancador lancador;               // shooter por velocidade (veja a classe Lancador)
+    DcMotor intakeInterno;
     Servo compressao;
     NormalizedColorSensor sensor;
 
@@ -64,8 +66,6 @@ public class cmShooter {
     boolean ejetando = false;
     ElapsedTime timeEjetar = new ElapsedTime();
 
-    boolean shooterLigado = false;                // só para a telemetria
-    double potenciaShooter = 0;                   // só para a telemetria
 
     // sensor de cor
     public boolean isVermelho = false;
@@ -75,7 +75,7 @@ public class cmShooter {
 
     // ===================== INIT =====================
     public void inin(HardwareMap hardwareMap) {
-        shoot = hardwareMap.get(DcMotor.class, "shooter");
+        lancador = new Lancador(hardwareMap);
 
         intakeInterno = hardwareMap.get(DcMotor.class, "intake-interno");
         intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -90,6 +90,7 @@ public class cmShooter {
 
     // ===================== LOOP =====================
     public void roda(Gamepad gamepad1, boolean aliancaAzul) {
+        lancador.atualizar();
         detectColor();
         boolean nectarAlianca = aliancaAzul ? isAzul : isVermelho;
         boolean nectarInimigo = aliancaAzul ? isVermelho : isAzul;
@@ -111,7 +112,6 @@ public class cmShooter {
         if (ejetando && timeEjetar.seconds() >= TEMPO_EJETAR) ejetando = false;
 
         if (ejetando) {
-            shooterLigado = false;
             definirShooter(POT_ESPERA);
             intakeInterno.setPower(-1);
             return;   // a compressão não muda durante a ejeção
@@ -125,8 +125,7 @@ public class cmShooter {
         potManual = Math.round(Math.max(0, Math.min(1, potManual)) * 100) / 100.0;   // 0 a 1, sem "0.7199999"
 
         // ---- 4. RB: shooter ----
-        shooterLigado = gamepad1.right_bumper;
-        if (shooterLigado) {
+        if (gamepad1.right_bumper) {
             double p = modoNectar ? potManual + AUMENTO_NECTAR : potManual;
             definirShooter(Math.max(0, Math.min(1, p)));
         } else {
@@ -175,17 +174,11 @@ public class cmShooter {
 
     // ===================== AUXILIARES =====================
     void definirShooter(double p) {
-        potenciaShooter = p;
-        shoot.setPower(p);
+        lancador.set(p);
     }
 
     public void telemtria(Telemetry telemetry) {
         telemetry.addData("Potência lançador", "%.2f  [D-pad ↑/↓]", potManual);
-        String estado;
-        if (!shooterLigado) estado = "espera";
-        else if (modoNectar) estado = "NECTAR (" + AUMENTO_NECTAR + ")";
-        else estado = "atirando";
-        telemetry.addData("Shooter agora", "%.2f  (%s)", potenciaShooter, estado);
-        if (ejetando) telemetry.addLine(">>> EJETANDO ELEMENTO INIMIGO <<<");
+        lancador.telemetria(telemetry);   // só aparece com Lancador.MOSTRAR_TESTE = true
     }
 }

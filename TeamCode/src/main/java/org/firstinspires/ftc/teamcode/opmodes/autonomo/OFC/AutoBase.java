@@ -1,11 +1,18 @@
 package org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+
+import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.Bateria;
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.PoseSalva;
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.TorretaAlvos;
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.TorretaMotor;
@@ -31,13 +38,21 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *     - segue os caminhos (Scheduler);
  *     - a torreta MIRA o alvo mais próximo da aliança o tempo todo;
  *     - salva a pose a cada ciclo: quando o auto termina, o TeleOp continua da pose FINAL,
- *       já sabendo a aliança.
+ *       já sabendo a aliança;
+ *     - PARK GARANTIDO: se a rotina ainda não terminou aos TEMPO_PARK_S segundos, ela é cancelada,
+ *       os mecanismos param e o robô vai em linha reta da posição atual até poseDoPark().
  */
 public abstract class AutoBase extends LinearOpMode {
 
     protected Follower follower;
     protected TorretaMotor torreta;
     private int ponto = -1;   // alvo da torreta (-1 = ainda não escolhido)
+
+    // ---- PARK GARANTIDO ----
+    public static double TEMPO_PARK_S = 25;   // com esse tempo de auto, larga tudo e vai estacionar
+    private final ElapsedTime tempoAuto = new ElapsedTime();
+    private boolean rotinaTerminou = false;
+    private boolean indoEstacionar = false;
 
     /** true = aliança azul, false = vermelha. */
     protected abstract boolean azul();
@@ -50,6 +65,15 @@ public abstract class AutoBase extends LinearOpMode {
 
     /** Sequência de caminhos do auto. */
     protected abstract Command rotina();
+
+    /** Onde o robô estaciona no PARK GARANTIDO (null = sem park garantido). */
+    protected Pose poseDoPark() { return null; }
+
+    /** Chamado quando o park garantido começa: pare shooter, intakes, limelight... */
+    protected void pararMecanismos() { }
+
+    /** Chamado a cada ciclo da partida (ex.: atualizar o shooter). */
+    protected void aCadaCiclo() { }
 
     @Override
     public void runOpMode() {
@@ -71,6 +95,7 @@ public abstract class AutoBase extends LinearOpMode {
             PoseSalva.salvar(inicio(), azul(), nome());
 
             telemetry.addData(nome(), azul() ? "AZUL" : "VERMELHA");
+            Bateria.telemetria(hardwareMap, telemetry);
             if (!torreta.isZeroValido()) {
                 telemetry.addLine(">>> TORRETA SEM ZERO: vire para a FRENTE e aperte Y <<<");
                 telemetry.addLine("(sem zero a torreta fica DESLIGADA no auto)");
@@ -85,11 +110,26 @@ public abstract class AutoBase extends LinearOpMode {
 
         // ===================== PARTIDA =====================
         torreta.resetarHistorico();
-        Scheduler.schedule(rotina());
+        // a rotina + um aviso no fim (para saber se ela terminou antes do park garantido)
+        Command rotinaCompleta = sequential(rotina(), instant(() -> rotinaTerminou = true));
+        Scheduler.schedule(rotinaCompleta);
+        tempoAuto.reset();
 
         while (opModeIsActive()) {
             follower.update();
             Scheduler.execute();
+            aCadaCiclo();
+
+            // PARK GARANTIDO: o tempo acabando e a rotina não terminou -> cancela e vai estacionar
+            Pose park = poseDoPark();
+            if (park != null && !rotinaTerminou && !indoEstacionar && tempoAuto.seconds() >= TEMPO_PARK_S) {
+                indoEstacionar = true;
+                Scheduler.cancel(rotinaCompleta);
+                pararMecanismos();
+                Pose aqui = follower.pose();
+                Scheduler.schedule(follow(follower, Paths.line(aqui, park).linear(aqui, park)));
+            }
+            if (indoEstacionar) telemetry.addLine("PARK GARANTIDO: indo estacionar");
 
             Pose pose = follower.pose();
             PoseSalva.salvar(pose, azul(), nome());   // a última fica sendo a pose FINAL do auto

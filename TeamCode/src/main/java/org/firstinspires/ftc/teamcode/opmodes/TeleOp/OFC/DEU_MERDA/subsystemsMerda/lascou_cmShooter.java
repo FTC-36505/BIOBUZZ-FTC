@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.SwitchableLight;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.Lancador;
 
 /*
  * VERSÃO RESERVA do cmShooter (shooter + compressão + intake interno). Mais simples.
@@ -28,6 +29,10 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  *   - nectar da ALIANÇA visto com o LB segurado: compressão de nectar até soltar o LB;
  *   - nectar INIMIGO: ejeta por TEMPO_EJETAR segundos (intakes ao contrário).
  *   Se o sensor der problema na competição: USAR_SENSOR = false (o resto continua funcionando).
+ *
+ * SHOOTER (USAR_LANCADOR):
+ *   true  = usa a classe Lancador (compensação de bateria, igual ao FullBot normal);
+ *   false = setPower simples, direto no motor (o mais simples possível).
  */
 public class lascou_cmShooter {
 
@@ -42,10 +47,12 @@ public class lascou_cmShooter {
     public static double COMP_Y = 0.6;
 
     public static boolean USAR_SENSOR = true;  // false = ignora o sensor de cor
+    public static boolean USAR_LANCADOR = true; // true = Lancador (bateria compensada) | false = setPower simples
     public static double TEMPO_EJETAR = 1.5;   // segundos ejetando o nectar inimigo
 
     // ===================== HARDWARE =====================
-    DcMotor shooter, intakeIn;
+    DcMotor shooterSimples, intakeIn;   // shooterSimples: só usado com USAR_LANCADOR = false
+    Lancador lancador;                  // só usado com USAR_LANCADOR = true
     Servo compressao;
     NormalizedColorSensor sensor;
 
@@ -63,7 +70,8 @@ public class lascou_cmShooter {
     float red = 0, green = 0, blue = 0, soma = 0;
 
     public void iniciar(HardwareMap hardwareMap) {
-        shooter = hardwareMap.get(DcMotor.class, "shooter");
+        if (USAR_LANCADOR) lancador = new Lancador(hardwareMap);
+        else shooterSimples = hardwareMap.get(DcMotor.class, "shooter");
         intakeIn = hardwareMap.get(DcMotor.class, "intake-interno");
         intakeIn.setDirection(DcMotorSimple.Direction.REVERSE);
         compressao = hardwareMap.get(Servo.class, "compressao");
@@ -77,6 +85,8 @@ public class lascou_cmShooter {
     }
 
     public void rodar(Gamepad gamepad1, boolean azul) {
+        if (lancador != null) lancador.atualizar();
+
         // ---- 1. potência no D-pad (um aperto = um passo) ----
         if (gamepad1.dpad_up && !cimaAntes) potencia += PASSO;
         if (gamepad1.dpad_down && !baixoAntes) potencia -= PASSO;
@@ -103,14 +113,14 @@ public class lascou_cmShooter {
 
         // ---- 3. ejetando: só isso, e mais nada ----
         if (ejetando) {
-            shooter.setPower(POT_ESPERA);
+            shooter(POT_ESPERA);
             intakeIn.setPower(-1);
             return;
         }
 
         // ---- 4. shooter (RB) ----
-        if (gamepad1.right_bumper) shooter.setPower(potencia);
-        else shooter.setPower(POT_ESPERA);
+        if (gamepad1.right_bumper) shooter(potencia);
+        else shooter(POT_ESPERA);
 
         // ---- 5. compressão (Y, LB) ----
         if (gamepad1.left_bumper && nectarAlianca) nectarNoTiro = true;
@@ -151,14 +161,17 @@ public class lascou_cmShooter {
         }
     }
 
+    // liga o shooter pelo Lancador ou direto no motor, conforme USAR_LANCADOR
+    void shooter(double p) {
+        if (lancador != null) lancador.set(p);
+        else shooterSimples.setPower(p);
+    }
+
     public boolean isEjetando() {
         return ejetando;
     }
 
     public void telemetria(Telemetry telemetry) {
         telemetry.addData("Potência lançador", "%.2f  [D-pad ↑/↓]", potencia);
-        String cor = isAzul ? "azul" : isVermelho ? "vermelho" : isAmarelo ? "amarelo" : "nada";
-        telemetry.addData("Sensor", USAR_SENSOR ? cor : "DESLIGADO");
-        if (ejetando) telemetry.addLine(">>> EJETANDO NECTAR INIMIGO <<<");
     }
 }

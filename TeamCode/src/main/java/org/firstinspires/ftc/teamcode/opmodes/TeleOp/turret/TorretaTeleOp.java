@@ -72,6 +72,7 @@ public class TorretaTeleOp extends OpMode {
 
     protected Follower follower;      // odometria + seguidor de caminhos do Pedro Pathing (aqui só usamos a pose)
     protected TorretaMotor torreta;   // a torreta (mira, controle e proteções)
+    LimelightPose limelightPose;      // corrige a odometria com as AprilTags (veja a classe LimelightPose)
 
     DcMotor rodaFrenteEsquerda, rodaFrenteDireita, rodaTrasEsquerda, rodaTrasDireita;
 
@@ -109,6 +110,7 @@ public class TorretaTeleOp extends OpMode {
         // cria a odometria e a torreta
         follower = Constants.create(hardwareMap);
         torreta = new TorretaMotor(hardwareMap);
+        limelightPose = new LimelightPose(hardwareMap);
 
         // motores das rodas (mecanum): os nomes precisam ser iguais aos da configuração do robô
         rodaFrenteEsquerda = hardwareMap.get(DcMotor.class, "F-E");
@@ -151,6 +153,7 @@ public class TorretaTeleOp extends OpMode {
         dEsqAntes = gamepad1.dpad_left;
 
         telemetry.addData("Aliança", "%s (%s)  [X/B]", azul ? "AZUL" : "VERMELHA", origemAlianca);
+        Bateria.telemetria(hardwareMap, telemetry);
         telemetry.addData("Pose", "%s  [D-pad ←/→]", textoOpcaoPose());
         telemetry.addData("Torreta", "%.0f° (alinhada p/ frente = 0)  [Y zera]",
                 Math.toDegrees(torreta.getAngulo()));
@@ -225,6 +228,15 @@ public class TorretaTeleOp extends OpMode {
         follower.update();   // uma vez só, antes de tudo
         Pose pose = follower.pose();
 
+        // corrige a odometria com as AprilTags (só se LimelightPose.CORRIGIR = true e com as travas de segurança)
+        if (poseConhecida) {
+            Pose corrigida = limelightPose.corrigir(pose, torreta.getVelocidadeRobo(), torreta.estaEstabilizada());
+            if (corrigida != null) {
+                follower.setPose(corrigida);
+                pose = corrigida;
+            }
+        }
+
         // guarda a pose (se o TeleOp reiniciar no meio da partida, ele continua daqui)
         if (poseConhecida) PoseSalva.salvar(pose, azul, "TeleOp");
 
@@ -251,21 +263,16 @@ public class TorretaTeleOp extends OpMode {
         rodar(dt);
         subsistemas();   // gancho para classes filhas (ex.: FullBot com shooter e intake)
 
-        // telemetria: só o essencial
-        telemetry.addData("Aliança", azul ? "AZUL" : "VERMELHA");
-        if (poseConhecida) {
-            telemetry.addData("Pose", "%.0f, %.0f, %.0f°  (%s)",
-                    pose.x(), pose.y(), Math.toDegrees(pose.heading()), origemPose);
-        } else {
-            telemetry.addLine("SEM POSE: encoste no canto e aperte X (gamepad 2)");
-        }
+        // ===== TELEMETRIA DA PARTIDA: só o essencial =====
+        // Sempre: a torreta (pronta para atirar?) e a potência do lançador (FullBot).
+        // Só quando acontece: sem pose, alvo manual, mira desligada.
         torreta.adicionarTelemetria(telemetry);
-        telemetry.addData("Alvo", "%s (%s)", ponto == 0 ? "nectar" : "outro lado da hive",
-                alvoAutomatico ? "auto" : "manual");
-        if (gamepad2.left_bumper) telemetry.addLine("MODO LENTO");
-        if (freandoHive) telemetry.addLine("PROTEÇÃO DA HIVE: freando");
-        if (devagarFlower) telemetry.addLine("PERTO DA FLOWER: 30%");
-        telemetriaExtra();   // gancho para classes filhas
+        telemetriaExtra();   // gancho para classes filhas (FullBot: potência do lançador)
+
+        if (!poseConhecida) telemetry.addLine("SEM POSE: encoste no canto e aperte X (gamepad 2)");
+        if (!alvoAutomatico) telemetry.addData("Alvo MANUAL", ponto == 0 ? "nectar" : "outro lado da hive");
+        if (!mirarLigado) telemetry.addLine("MIRA DESLIGADA (L3 + R3 liga)");
+        limelightPose.telemetria(telemetry);   // só aparece com LimelightPose.MOSTRAR_TESTE/CORRIGIR
         telemetry.update();
     }
 
