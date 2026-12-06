@@ -64,6 +64,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *     X                  = RESET DA POSE no canto da aliança (robô encostado no canto)
  *     (FullBot) A        = liga/desliga o intake externo
  *     (FullBot) RIGHT_BUMPER segurar = intake externo (só enquanto segura)
+ *                        + quase encostando numa FLOWER, o robô anda a 30%
  *     (FullBot) B segurar = intake externo ao contrário
  */
 @TeleOp(name = "Torreta Motor TeleOp", group = "Torreta")
@@ -263,6 +264,7 @@ public class TorretaTeleOp extends OpMode {
                 alvoAutomatico ? "auto" : "manual");
         if (gamepad2.left_bumper) telemetry.addLine("MODO LENTO");
         if (freandoHive) telemetry.addLine("PROTEÇÃO DA HIVE: freando");
+        if (devagarFlower) telemetry.addLine("PERTO DA FLOWER: 30%");
         telemetriaExtra();   // gancho para classes filhas
         telemetry.update();
     }
@@ -327,17 +329,35 @@ public class TorretaTeleOp extends OpMode {
     public static double DESACELERACAO = 4.5;  // diminuindo / parando (um pouco mais rápido, para frear bem)
     double pFE = 0, pFD = 0, pTE = 0, pTD = 0; // potência atual de cada roda (já suavizada)
 
-    // ---- PROTEÇÃO DA HIVE: não deixa o robô andar para dentro da estrutura (precisa da pose) ----
+    // ---- PROTEÇÃO DA HIVE: não deixa o robô bater nas laterais da hive (precisa da pose) ----
+    // O meio fica LIVRE: o robô pode passar por baixo da hive, entre as duas laterais.
     public static boolean PROTECAO_HIVE = true;
-    // retângulo da estrutura da hive no campo (polegadas, do obstáculo do Pedro Pathing Visualizer)
-    public static double HIVE_X_MIN = 44.4, HIVE_X_MAX = 98.2;
-    public static double HIVE_Y_MIN = 48.6, HIVE_Y_MAX = 91.7;
+    // Obstáculos (retângulos no campo, em polegadas, do Pedro Pathing Visualizer): {xMin, xMax, yMin, yMax}
+    public static double[][] OBSTACULOS = {
+            {46.0, 48.6, 50.0, 91.4},   // lateral da hive VERMELHA
+            {93.9, 96.5, 50.0, 91.4},   // lateral da hive AZUL
+    };
     // o robô é tratado como um círculo: distância do centro do chassi até o ponto MAIS LONGE do robô
     // (canto do chassi, ou intake/torreta se sobrarem para fora). Meçam e ajustem.
     public static double RAIO_ROBO = 12;
     public static double MARGEM_HIVE = 1.5;    // para a essa distância antes de encostar (erro da odometria)
     public static double ZONA_FREIO_HIVE = 10; // começa a frear essa distância antes da margem
     boolean freandoHive = false;               // só para a telemetria
+
+    // ---- FLOWERS: perto delas o robô NÃO freia. Só com o RB do gamepad 2 segurado (pegando algo)
+    //      e quase encostando, ele anda a VEL_FLOWER (30%) para chegar devagar. ----
+    // Retângulos {xMin, xMax, yMin, yMax} em volta de cada flower (do Pedro Pathing Visualizer)
+    public static double[][] FLOWERS = {
+            {43.4, 50.1, 137.7, 141.5},    // Scoring-Side FLOWER (parede de cima)
+            {0.0, 3.8, 43.65, 50.35},      // Red Alliance FLOWER (parede da esquerda)
+            {137.7, 141.5, 91.4, 98.1},    // Blue Alliance FLOWER (parede da direita)
+            {91.15, 97.8, 0.0, 3.8},       // Audience-Side FLOWER (parede de baixo)
+    };
+    public static double VEL_FLOWER = 0.3;          // velocidade máxima perto da flower (30%)
+    // distância do CENTRO do robô até a flower em que começa a ir devagar.
+    // A frente do robô fica a ~9 pol do centro, então 13 = a frente a uns 4 pol da flower. Ajustem no teste.
+    public static double DIST_FLOWER = 13;
+    boolean devagarFlower = false;             // só para a telemetria
 
     public void rodar(double dt) {
         // leitura dos analógicos (o Y do analógico vem invertido: para frente é negativo)
@@ -350,12 +370,14 @@ public class TorretaTeleOp extends OpMode {
         // redefine a "frente" para onde o robô está virado agora
         if (poseConhecida && gamepad2.y) offsetHeading = follower.pose().heading();
 
-        // PROTEÇÃO DA HIVE: corta a parte do comando que leva o robô para dentro da hive
+        // PROTEÇÃO DA HIVE: corta a parte do comando que leva o robô para dentro de cada obstáculo
         freandoHive = false;
         if (PROTECAO_HIVE && poseConhecida && !gamepad2.back) {
-            double[] c = protegerHive(comandoFrente, comandoLateral);
-            comandoFrente = c[0];
-            comandoLateral = c[1];
+            for (double[] ob : OBSTACULOS) {
+                double[] c = protegerObstaculo(comandoFrente, comandoLateral, ob);
+                comandoFrente = c[0];
+                comandoLateral = c[1];
+            }
         }
 
         // Sem pose conhecida: robô-cêntrico (heading 0). Com pose: field centric.
@@ -376,6 +398,10 @@ public class TorretaTeleOp extends OpMode {
         // LEFT_BUMPER do gamepad 2 segurado: potência do modo lento; senão a normal
         double limite = gamepad2.left_bumper ? limiteLento : limiteRodas;
 
+        // RB do gamepad 2 segurado (pegando algo) e quase encostando numa flower: anda devagar
+        devagarFlower = poseConhecida && gamepad2.right_bumper && pertoDeFlower();
+        if (devagarFlower) limite = Math.min(limite, VEL_FLOWER);
+
         // fórmula do mecanum: cada roda soma ou subtrai frente, lateral e giro de um jeito diferente
         double alvoFE = (frenteCampo + lateralCampo + comandoGiro) / maior * limite;
         double alvoFD = (frenteCampo - lateralCampo - comandoGiro) / maior * limite;
@@ -394,6 +420,17 @@ public class TorretaTeleOp extends OpMode {
         rodaTrasDireita.setPower(pTD);
     }
 
+    // true se o centro do robô está a menos de DIST_FLOWER de alguma flower
+    boolean pertoDeFlower() {
+        Pose p = follower.pose();
+        for (double[] f : FLOWERS) {
+            double px = Range.clip(p.x(), f[0], f[1]);
+            double py = Range.clip(p.y(), f[2], f[3]);
+            if (Math.hypot(p.x() - px, p.y() - py) <= DIST_FLOWER) return true;
+        }
+        return false;
+    }
+
     // Leva "atual" em direção a "alvo", mudando no máximo ACELERACAO (ou DESACELERACAO) por segundo
     double rampa(double atual, double alvo, double dt) {
         if (dt <= 0 || dt > 0.2) dt = 0.02;   // primeiro ciclo / travada: usa um ciclo normal
@@ -404,20 +441,20 @@ public class TorretaTeleOp extends OpMode {
         return Math.max(alvo, atual - passo);
     }
 
-    // Recebe o comando do analógico (frente, lateral) e devolve o comando "seguro".
-    // Ideia: acha o ponto da hive mais perto do robô. Se o robô está perto e o comando aponta PARA a hive,
-    // essa parte do comando é reduzida (até zero quando encosta na margem). Andar de lado e se afastar continuam livres.
-    double[] protegerHive(double frente, double lateral) {
+    // Recebe o comando do analógico (frente, lateral) e devolve o comando "seguro" para UM obstáculo.
+    // Ideia: acha o ponto do obstáculo mais perto do robô. Se o robô está perto e o comando aponta PARA ele,
+    // essa parte do comando é reduzida (até zero na margem). Andar de lado e se afastar continuam livres.
+    double[] protegerObstaculo(double frente, double lateral, double[] ob) {
         Pose p = follower.pose();
 
-        // ponto da hive mais perto do centro do robô
-        double px = Range.clip(p.x(), HIVE_X_MIN, HIVE_X_MAX);
-        double py = Range.clip(p.y(), HIVE_Y_MIN, HIVE_Y_MAX);
+        // ponto do obstáculo mais perto do centro do robô
+        double px = Range.clip(p.x(), ob[0], ob[1]);
+        double py = Range.clip(p.y(), ob[2], ob[3]);
         double dx = p.x() - px, dy = p.y() - py;
         double dist = Math.hypot(dx, dy);
-        if (dist < 1e-6) return new double[]{frente, lateral};   // "dentro" da hive (odometria errada): não mexe
+        if (dist < 1e-6) return new double[]{frente, lateral};   // "dentro" do obstáculo (odometria errada): não mexe
 
-        // direção que AFASTA da hive (vetor unitário, no campo)
+        // direção que AFASTA do obstáculo (vetor unitário, no campo)
         double nx = dx / dist, ny = dy / dist;
 
         // quanto falta para a borda do robô chegar na margem
@@ -431,7 +468,7 @@ public class TorretaTeleOp extends OpMode {
         double vx = frente * c + lateral * s;
         double vy = frente * s - lateral * c;
 
-        // parte do comando que vai PARA a hive (negativa = indo para a hive)
+        // parte do comando que vai PARA o obstáculo (negativa = indo para ele)
         double vn = vx * nx + vy * ny;
         if (vn >= 0) return new double[]{frente, lateral};   // se afastando ou de lado: livre
 
