@@ -133,7 +133,7 @@ public class TorretaConstantes {
     // Com o robô em movimento, a bola sai com a velocidade do robô somada. Por isso a torreta mira
     // onde o robô vai estar quando a bola sair, e não onde ele está agora.
 
-    public static boolean ATIRAR_ANDANDO = false;   // liga/desliga no TeleOp com o LEFT_TRIGGER (gamepad 1)
+    public static boolean ATIRAR_ANDANDO = false;   // no TeleOp: liga enquanto segura o LEFT_BUMPER (gamepad 2)
     public static double ATRASO_TRANSFERENCIA_S = 0.3;  // tempo entre "mandar atirar" e a bola sair
 
     // Tempo de voo da bola por distância (interpolado entre os pontos da tabela).

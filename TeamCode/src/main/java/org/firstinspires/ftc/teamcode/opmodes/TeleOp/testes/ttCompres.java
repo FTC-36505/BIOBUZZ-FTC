@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testesAntigos;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testes;
 
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 public class ttCompres extends OpMode {
 
     Servo servo;
-    DcMotor shoot, intakeInterno;
+    DcMotor shoot, intakeInterno, intakeEx;
     CRServo servoInterno;
     double comp;
     boolean add = false, rmv = false;
@@ -24,13 +24,11 @@ public class ttCompres extends OpMode {
 
         servo = hardwareMap.get(Servo.class, "compressao");
         shoot = hardwareMap.get(DcMotor.class, "shooter");
-        //intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
-        servoInterno = hardwareMap.get(CRServo.class, "servo-intake-interno");
+        intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
         intakeInterno = hardwareMap.get(DcMotor.class, "intake-interno");
 
         intakeInterno.setDirection(DcMotorSimple.Direction.REVERSE);
-        servoInterno.setDirection(DcMotorSimple.Direction.REVERSE);
-        //intakeEx.setDirection(DcMotorSimple.Direction.REVERSE);
+        intakeEx.setDirection(DcMotorSimple.Direction.REVERSE);
 
     }
 
@@ -60,14 +58,12 @@ public class ttCompres extends OpMode {
         else shoot.setPower(.3);
 
         if (gamepad1.y) {
-            servoInterno.setPower(1);
             intakeInterno.setPower(1);
-           // intakeEx.setPower(1);
+           intakeEx.setPower(1);
         }
         else {
-            servoInterno.setPower(0);
             intakeInterno.setPower(0);
-            //intakeEx.setPower(0);
+            intakeEx.setPower(0);
         }
 
         telemetry.addData("Comp", comp);

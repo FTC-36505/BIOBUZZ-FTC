@@ -36,11 +36,10 @@ public class FullBot extends TorretaTeleOp {
     // Chamado a cada ciclo pela TorretaTeleOp: roda os subsistemas extras
     @Override
     protected void subsistemas() {
-        // A potência do shooter vem da distância até o alvo (tabela no cmShooter).
-        // Sem pose conhecida a distância não vale nada, então manda NaN e o shooter usa a potência padrão.
-        double distancia = poseConhecida ? torreta.getDistancia() : Double.NaN;
-        cms.roda(gamepad1, azul, distancia);
-        intkk.roda(gamepad2, cms.isEjetando());
+        // shooter, compressão e intake interno (gamepad 1); "azul" = aliança, para o sensor de cor
+        cms.roda(gamepad1, azul);
+        // intake externo: gamepad 2 (A liga/desliga, RB segurado, B ao contrário) + ejeção automática
+        intkk.roda(gamepad2, cms);
     }
 
     // Chamado a cada ciclo pela TorretaTeleOp: acrescenta a telemetria do shooter

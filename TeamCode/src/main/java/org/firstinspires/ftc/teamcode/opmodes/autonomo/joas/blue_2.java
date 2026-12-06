@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.autonomo;
+package org.firstinspires.ftc.teamcode.opmodes.autonomo.joas;
 
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -9,24 +9,26 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.Posicoes;
+import org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.AutoBase;
 
-// Aliança VERMELHA. Torreta, pose salva e telemetria ficam na AutoBase.
-@Autonomous(name = "red_2", group = "Autonomous")
-public class red_2 extends AutoBase {
+// Aliança AZUL. Torreta, pose salva e telemetria ficam na AutoBase.
+@Disabled
+public class blue_2 extends AutoBase {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = Posicoes.RED_2;   // (7.9599, 20.01, -90)
-    private final Pose path1 = poseFactory.of(7.9599, 7.9211, -90);
-    private final Pose point2Start = poseFactory.of(7.9599, 7.9211, -90);
-    private final Pose point2 = poseFactory.of(10.3449, 99.0431, -90);
-    private final Pose point2Control1 = poseFactory.of(53.1095, 78.7315, 0);
+    private final Pose start = Posicoes.BLUE_2;   // (133.75, 118.75, 270)
+    private final Pose path1 = poseFactory.of(133.75, 133.75, 270);
+    private final Pose point2Start = poseFactory.of(133.75, 133.75, 270);
+    private final Pose point2 = poseFactory.of(127.75, 43.75, 270);
+    private final Pose point2Control1 = poseFactory.of(88.3905, 78.7315, 0);
 
-    @Override protected boolean azul() { return false; }
+    @Override protected boolean azul() { return true; }
     @Override protected Pose inicio() { return start; }
-    @Override protected String nome() { return "red_2"; }
+    @Override protected String nome() { return "blue_2"; }
 
     // Autonomous routine
     @Override

@@ -1,0 +1,179 @@
+package org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.blue;
+
+import static com.pedropathing.ivy.commands.Commands.conditional;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.race;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+
+import com.pedropathing.api.Paths;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.AutoBase;
+
+// A limelight procura um alvo por até TEMPO_PROCURA_S (o shooter já vai acelerando enquanto isso):
+//   VIU     -> atira e depois vai para o path1
+//   NÃO VIU -> vai direto para o path1
+// A AutoBase cuida da torreta (mira desde o play, o tempo todo), da pose salva para o TeleOp
+// e da telemetria. No INIT: torreta virada para a FRENTE do robô e aperte Y (gamepad 1).
+@Autonomous(name = "Blue-Park", group = "AutonomousBLUE")
+public class bluePark extends AutoBase {
+
+    DcMotor intakeEx, intakeIn, shooter;
+    Servo compres;
+    Limelight3A limelight;
+
+    // ===================== AJUSTES DE TEMPO (testem e vão diminuindo aos poucos) =====================
+    static final double ESPERA_SHOOTER_S = 2.5;   // tempo do shooter acelerar (antes era 3 s fixo)
+    static final double PULSO_LIGADO_MS = 350;    // cada pulso fica ligado isso   (antes 500)
+    static final double PULSO_DESLIGADO_MS = 250; // e desligado isso              (antes 500)
+    static final double MIRA_MAX_MS = 1500;       // espera NO MÁXIMO isso a torreta apontar
+    static final double TEMPO_PROCURA_S = 10;     // tempo que a limelight tem para ver algo
+
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    private final Pose start = poseFactory.of(133.0119, 9.3085, 180);
+    private final Pose path1 = poseFactory.of(132.825, 17.8686, 180);
+
+    @Override protected boolean azul() { return true; }       // AZUL
+    @Override protected Pose inicio() { return start; }         // pose de partida (calibra a torreta)
+    @Override protected String nome() { return "Blue-Park"; }
+
+    // ===================== LIMELIGHT =====================
+
+    boolean viuAlvo = false;
+
+    private boolean limelightVeAlvo() {
+        LLResult result = limelight.getLatestResult();
+        return result != null && result.isValid();
+    }
+
+    // Espera até a limelight ver um alvo OU passar "segundos" (o que vier primeiro). Se viu, viuAlvo = true.
+    private Command procurarAlvo(double segundos) {
+        ElapsedTime tempo = new ElapsedTime();
+        return Command.build()
+                .setStart(() -> {
+                    tempo.reset();
+                    viuAlvo = false;
+                })
+                .setExecute(() -> {
+                    if (limelightVeAlvo()) viuAlvo = true;
+                    telemetry.addData("Limelight", "procurando... %.1f s", tempo.seconds());
+                })
+                .setDone(() -> viuAlvo || tempo.seconds() >= segundos);
+    }
+
+    private Command lgLime() {
+        return instant(() -> limelight.start());
+    }
+
+    private Command desLime() {
+        return instant(() -> limelight.stop());
+    }
+
+    // ===================== SHOOTER =====================
+
+    ElapsedTime tempoShooter = new ElapsedTime();   // há quanto tempo o shooter está ligado
+    boolean shooterLigado = false;
+
+    private Command lgShooter() {
+        return instant(() -> {
+            if (!shooterLigado) tempoShooter.reset();   // começa a contar a aceleração
+            shooterLigado = true;
+            shooter.setPower(.72);
+            compres.setPosition(.5);
+        });
+    }
+
+    private Command desShooter() {
+        return instant(() -> {
+            shooterLigado = false;
+            shooter.setPower(.3);
+            compres.setPosition(.25);
+        });
+    }
+
+    // Espera só o que FALTA para o shooter acelerar.
+    // Se ele foi ligado antes (durante o caminho ou a procura), não espera quase nada.
+    private Command esperarShooter() {
+        return waitUntil(() -> tempoShooter.seconds() >= ESPERA_SHOOTER_S);
+    }
+
+    // Espera a torreta apontar para o alvo, no máximo MIRA_MAX_MS
+    private Command esperarMira() {
+        return race(waitUntil(() -> torreta.isApontada()), waitMs(MIRA_MAX_MS));
+    }
+
+    // Pulsa o intakeIn e o intakeEx no máximo. No fim eles ficam desligados.
+    private Command pulsar(int vezes) {
+        Command[] passos = new Command[vezes * 4];
+        for (int i = 0; i < vezes; i++) {
+            passos[i * 4]     = instant(() -> { intakeIn.setPower(1); intakeEx.setPower(1); });
+            passos[i * 4 + 1] = waitMs(PULSO_LIGADO_MS);
+            passos[i * 4 + 2] = instant(() -> { intakeIn.setPower(0); intakeEx.setPower(0); });
+            passos[i * 4 + 3] = waitMs(PULSO_DESLIGADO_MS);
+        }
+        return sequential(passos);
+    }
+
+    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira e pulsa
+    private Command atirar(int pulsos) {
+        return sequential(
+                lgShooter(),
+                esperarShooter(),
+                esperarMira(),
+                pulsar(pulsos)
+        );
+    }
+
+    // ===================== ROTINA =====================
+    @Override
+    protected Command rotina() {
+        pegarHardware();
+
+        return sequential(
+                lgLime(),
+                lgShooter(),                      // acelera enquanto a limelight procura
+                procurarAlvo(TEMPO_PROCURA_S),
+                conditional(() -> viuAlvo, atirar(4), instant(() -> { })),  // viu: atira | não viu: nada
+                desShooter(),
+                desLime(),
+                follow(follower, path1())
+        );
+    }
+
+    private void pegarHardware() {
+        intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
+        intakeIn = hardwareMap.get(DcMotor.class, "intake-interno");
+        shooter = hardwareMap.get(DcMotor.class, "shooter");
+        compres = hardwareMap.get(Servo.class, "compressao");
+
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        limelight.setPollRateHz(100);
+        limelight.pipelineSwitch(0);
+        limelight.start();
+
+        compres.setPosition(.25);
+
+        intakeEx.setDirection(DcMotorSimple.Direction.REVERSE);
+        intakeIn.setDirection(DcMotorSimple.Direction.REVERSE);
+    }
+
+    // ===================== CAMINHOS =====================
+
+    public Path path1() {
+        return Paths.line(start, path1).linear(start, path1);
+    }
+}

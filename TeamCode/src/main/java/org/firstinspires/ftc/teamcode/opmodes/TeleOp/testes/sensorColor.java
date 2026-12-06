@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testes;
 
 import android.graphics.Color;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DistanceSensor;
@@ -10,7 +11,7 @@ import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
-@TeleOp(name = "NAO TO AGUENTANDO MAIS ESSA BOSTAAAA")
+@Disabled
 public class sensorColor extends OpMode {
 
     NormalizedColorSensor sensor;

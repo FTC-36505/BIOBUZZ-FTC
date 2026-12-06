@@ -24,11 +24,15 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   start()      -> no play: coloca a pose escolhida no follower;
  *   loop()       -> a cada ciclo: atualiza a odometria, a torreta e as rodas.
  *
- * DE ONDE VEM A POSE DO ROBÔ (não existe mais reset no canto):
+ * DE ONDE VEM A POSE DO ROBÔ (escolha no INIT com D-pad ←/→):
  *   1. Pose do auto: se um auto rodou há pouco, o TeleOp continua da pose FINAL dele.
  *      Se você só deu INIT no auto (sem rodar), fica a pose INICIAL dele.
- *   2. Sem pose do auto: coloque o robô na partida de um dos autos e escolha qual no INIT (D-pad ←/→).
- *   3. "Nenhuma": a torreta fica em MANUAL e as rodas ficam robô-cêntricas.
+ *   2. Canto (padrão quando NÃO tem pose do auto): robô encostado no canto da aliança
+ *      (vermelha: canto (0, 141.5) virado para 0° | azul: canto (141.5, 0) virado para 180°).
+ *   3. Partida _1, _2 ou _3: robô na partida de um dos autos.
+ *   4. "Nenhuma": a torreta fica em MANUAL e as rodas ficam robô-cêntricas.
+ *   Na partida, dá para RESETAR NO CANTO a qualquer hora: encoste no canto da aliança e aperte
+ *   o X do gamepad 2 (serve também para corrigir a odometria).
  *
  * ALIANÇA: vem automaticamente do auto que rodou (blue_x = azul, red_x = vermelha).
  *          Só precisa apertar X/B se não rodou auto (ou para corrigir).
@@ -38,22 +42,27 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   SÓ NO INIT:
  *     Y            = zero da torreta (alinhe para a FRENTE do robô antes)
  *     X / B        = aliança AZUL / VERMELHA (normalmente já vem do auto)
- *     D-pad ← / →  = de onde vem a pose (auto / partida _1, _2, _3 / nenhuma)
+ *     D-pad ← / →  = de onde vem a pose (auto / canto / partida _1, _2, _3 / nenhuma)
  *   NA PARTIDA:
- *     LEFT_BUMPER        = liga/desliga a mira automática
+ *     (FullBot) RIGHT_BUMPER segurar = acelera o shooter
+ *     (FullBot) LEFT_BUMPER segurar  = compressão (pólen ou nectar, pelo sensor)
+ *     (FullBot) A segurar            = intake interno (alimenta o shooter)
+ *     (FullBot) B segurar            = intake interno ao contrário
+ *     (FullBot) Y segurar            = compressão em 0.6
+ *     APERTAR OS DOIS ANALÓGICOS JUNTOS (L3 + R3) = liga/desliga a mira automática (torreta manual)
  *     analógico dir. X   = gira a torreta na mão (quando a mira está desligada ou sem pose)
- *     D-pad ↑ / ↓        = mira no nectar / no outro lado da hive (passa para alvo MANUAL)
- *     BACK               = alvo AUTOMÁTICO (mais próximo) <-> MANUAL
- *     (FullBot) RIGHT_BUMPER segurar = shooter na potência de tiro
- *     (FullBot) A segurar            = alimenta (compressão + intake interno)
- *     (FullBot) RIGHT_TRIGGER segurar = compressão em 0.45
+ *     (FullBot) D-pad ↑ / ↓ = potência do lançador +0.02 / -0.02
+ *     D-pad ←            = alvo MANUAL: alterna nectar <-> outro lado da hive
+ *     D-pad →            = volta para o alvo AUTOMÁTICO (mais próximo)
  *
  * GAMEPAD 2 (piloto)
  *     analógico esq.     = anda (field centric quando a pose é conhecida)
  *     analógico dir. X   = gira
- *     RIGHT_BUMPER segurar = ATIRAR ANDANDO + modo lento (soltou, desliga os dois)
+ *     LEFT_BUMPER segurar = ATIRAR ANDANDO + modo lento (soltou, desliga os dois)
  *     Y                  = redefine a "frente" para onde o robô está virado agora
+ *     X                  = RESET DA POSE no canto da aliança (robô encostado no canto)
  *     (FullBot) A        = liga/desliga o intake externo
+ *     (FullBot) RIGHT_BUMPER segurar = intake externo (só enquanto segura)
  *     (FullBot) B segurar = intake externo ao contrário
  */
 @TeleOp(name = "Torreta Motor TeleOp", group = "Torreta")
@@ -74,7 +83,9 @@ public class TorretaTeleOp extends OpMode {
     // pose escolhida no init
     Pose poseDoAuto = null;          // pose deixada pelo auto (null = não tem)
     String origemPoseDoAuto = "-";   // nome de quem deixou ("blue_1", "TeleOp"...)
-    int opcaoPose = 0;               // -1 = pose do auto | 0 = nenhuma | 1, 2, 3 = partida do auto _1, _2, _3
+    // de onde vem a pose: -1 = pose do auto | 0 = canto | 1, 2, 3 = partida do auto _1, _2, _3 | 4 = nenhuma
+    static final int OP_AUTO = -1, OP_CANTO = 0, OP_NENHUMA = 4;
+    int opcaoPose = OP_CANTO;        // sem pose do auto, o padrão é o canto
 
     // estado
     protected boolean poseConhecida = false; // true quando o robô sabe onde está
@@ -84,7 +95,7 @@ public class TorretaTeleOp extends OpMode {
     boolean automaticoAntes = false; // modo do ciclo anterior (para detectar a troca automático -> manual)
 
     // para detectar o momento exato do aperto (o botão só conta na hora em que passa de solto para apertado)
-    boolean lbAntes, backAntes, dEsqAntes, dDirAntes;
+    boolean miraAntes, dEsqAntes, dDirAntes, xAntes;
 
     final ElapsedTime relogio = new ElapsedTime();
     double tempoAnterior = 0;
@@ -115,7 +126,7 @@ public class TorretaTeleOp extends OpMode {
             origemPoseDoAuto = PoseSalva.origem;
             azul = PoseSalva.azul;
             origemAlianca = "do " + origemPoseDoAuto;
-            opcaoPose = -1;
+            opcaoPose = OP_AUTO;
         }
     }
 
@@ -130,9 +141,10 @@ public class TorretaTeleOp extends OpMode {
         if (gamepad1.b) { azul = false; origemAlianca = "X/B"; }
 
         // D-pad ←/→: escolhe de onde vem a pose (dá a volta na lista)
-        int primeiraOpcao = poseDoAuto != null ? -1 : 0;
-        if (gamepad1.dpad_right && !dDirAntes) opcaoPose = opcaoPose >= 3 ? primeiraOpcao : opcaoPose + 1;
-        if (gamepad1.dpad_left && !dEsqAntes) opcaoPose = opcaoPose <= primeiraOpcao ? 3 : opcaoPose - 1;
+        // ordem: auto (se tiver) -> canto -> partida _1 -> _2 -> _3 -> nenhuma -> volta
+        int primeiraOpcao = poseDoAuto != null ? OP_AUTO : OP_CANTO;
+        if (gamepad1.dpad_right && !dDirAntes) opcaoPose = opcaoPose >= OP_NENHUMA ? primeiraOpcao : opcaoPose + 1;
+        if (gamepad1.dpad_left && !dEsqAntes) opcaoPose = opcaoPose <= primeiraOpcao ? OP_NENHUMA : opcaoPose - 1;
         dDirAntes = gamepad1.dpad_right;
         dEsqAntes = gamepad1.dpad_left;
 
@@ -145,11 +157,12 @@ public class TorretaTeleOp extends OpMode {
     }
 
     String textoOpcaoPose() {
-        if (opcaoPose == -1) {
+        if (opcaoPose == OP_AUTO) {
             return String.format("do %s (%.0f, %.0f, %.0f°)", origemPoseDoAuto,
                     poseDoAuto.x(), poseDoAuto.y(), Math.toDegrees(poseDoAuto.heading()));
         }
-        if (opcaoPose == 0) return "NENHUMA: torreta só manual";
+        if (opcaoPose == OP_CANTO) return "robô ENCOSTADO NO CANTO " + (azul ? "azul (141.5, 0) virado 180°" : "vermelho (0, 141.5) virado 0°");
+        if (opcaoPose == OP_NENHUMA) return "NENHUMA: torreta manual (na partida, X do gamepad 2 no canto reseta)";
         return "robô na partida do " + Posicoes.nomePartida(azul, opcaoPose);
     }
 
@@ -160,10 +173,13 @@ public class TorretaTeleOp extends OpMode {
 
         // pose inicial conforme a escolha do init
         Pose inicial = null;
-        if (opcaoPose == -1) {
+        if (opcaoPose == OP_AUTO) {
             inicial = poseDoAuto;
             origemPose = "do " + origemPoseDoAuto;
-        } else if (opcaoPose >= 1) {
+        } else if (opcaoPose == OP_CANTO) {
+            inicial = Posicoes.reset(azul);
+            origemPose = "canto";
+        } else if (opcaoPose >= 1 && opcaoPose <= 3) {
             inicial = Posicoes.partida(azul, opcaoPose);
             origemPose = "partida " + Posicoes.nomePartida(azul, opcaoPose);
         }
@@ -181,10 +197,11 @@ public class TorretaTeleOp extends OpMode {
         torreta.resetarHistorico();
 
         // evita que um botão ainda apertado do init dispare algo no começo
-        lbAntes = gamepad1.left_bumper;
-        backAntes = gamepad1.back;
+        miraAntes = gamepad1.left_stick_button && gamepad1.right_stick_button;
+        dEsqAntes = gamepad1.dpad_left;
+        xAntes = gamepad2.x;
 
-        // atirar andando começa desligado (só liga segurando o RB do gamepad 2)
+        // atirar andando começa desligado (só liga segurando o LB do gamepad 2)
         TorretaConstantes.ATIRAR_ANDANDO = false;
 
         relogio.reset();
@@ -201,6 +218,10 @@ public class TorretaTeleOp extends OpMode {
         tempoAnterior = agora;
 
         escolhas();
+
+        // reset da pose no canto: X do gamepad 2, com o robô encostado no canto
+        if (gamepad2.x && !xAntes) resetarNoCanto();
+        xAntes = gamepad2.x;
 
         follower.update();   // uma vez só, antes de tudo
         Pose pose = follower.pose();
@@ -237,7 +258,7 @@ public class TorretaTeleOp extends OpMode {
             telemetry.addData("Pose", "%.0f, %.0f, %.0f°  (%s)",
                     pose.x(), pose.y(), Math.toDegrees(pose.heading()), origemPose);
         } else {
-            telemetry.addLine("SEM POSE: torreta manual e rodas robô-cêntricas");
+            telemetry.addLine("SEM POSE: encoste no canto e aperte X (gamepad 2)");
         }
         torreta.adicionarTelemetria(telemetry);
         telemetry.addData("Alvo", "%s (%s)", ponto == 0 ? "nectar" : "outro lado da hive",
@@ -269,20 +290,39 @@ public class TorretaTeleOp extends OpMode {
     // ===================== ESCOLHAS NA PARTIDA =====================
 
     void escolhas() {
-        // D-pad cima/baixo escolhe o alvo e passa para o modo manual de alvo
-        if (gamepad1.dpad_up) { ponto = 0; alvoAutomatico = false; }
-        if (gamepad1.dpad_down) { ponto = 1; alvoAutomatico = false; }
+        // D-pad esquerda: alvo manual, alterna nectar <-> outro lado da hive
+        // (D-pad cima/baixo agora é a potência do lançador, no cmShooter)
+        if (gamepad1.dpad_left && !dEsqAntes) {
+            ponto = (alvoAutomatico || ponto != 0) ? 0 : 1;
+            alvoAutomatico = false;
+        }
+        dEsqAntes = gamepad1.dpad_left;
 
-        // BACK alterna entre alvo automático e manual
-        if (gamepad1.back && !backAntes) alvoAutomatico = !alvoAutomatico;
-        backAntes = gamepad1.back;
+        // D-pad direita volta para o alvo automático (mais próximo)
+        if (gamepad1.dpad_right) alvoAutomatico = true;
 
-        // LEFT_BUMPER liga/desliga a mira automática
-        if (gamepad1.left_bumper && !lbAntes) mirarLigado = !mirarLigado;
-        lbAntes = gamepad1.left_bumper;
+        // os DOIS analógicos apertados juntos (L3 + R3) liga/desliga a mira automática
+        // (difícil de apertar sem querer)
+        boolean mira = gamepad1.left_stick_button && gamepad1.right_stick_button;
+        if (mira && !miraAntes) mirarLigado = !mirarLigado;
+        miraAntes = mira;
 
-        // GAMEPAD 2, RIGHT_BUMPER segurado = ATIRAR ANDANDO ligado (e as rodas ficam lentas, em rodar())
-        TorretaConstantes.ATIRAR_ANDANDO = gamepad2.right_bumper;
+        // GAMEPAD 2, LEFT_BUMPER segurado = ATIRAR ANDANDO ligado (e as rodas ficam lentas, em rodar())
+        // (o RIGHT_BUMPER do gamepad 2 agora é o intake externo)
+        TorretaConstantes.ATIRAR_ANDANDO = gamepad2.left_bumper;
+    }
+
+    // ===================== RESET NO CANTO =====================
+
+    // Robô encostado no canto da aliança: a pose vira o ponto conhecido do canto (Posicoes.reset)
+    void resetarNoCanto() {
+        Pose canto = Posicoes.reset(azul);
+        follower.setPose(new Pose(canto.x(), canto.y(), canto.heading()));
+        offsetHeading = Posicoes.frenteDoCampo(azul);
+        poseConhecida = true;
+        origemPose = "reset no canto";
+        if (alvoAutomatico) ponto = TorretaAlvos.maisProximo(azul, canto.x(), canto.y(), -1);
+        torreta.resetarHistorico();
     }
 
     // ===================== RODAS (GAMEPAD 2, FIELD CENTRIC) =====================
@@ -319,7 +359,7 @@ public class TorretaTeleOp extends OpMode {
         double potenciaTrasEsquerda   = (frenteCampo - lateralCampo + comandoGiro) / maior;
         double potenciaTrasDireita    = (frenteCampo + lateralCampo - comandoGiro) / maior;
 
-        // atirando andando (RIGHT_BUMPER do gamepad 2 segurado): potência do modo lento; senão a normal
+        // atirando andando (LEFT_BUMPER do gamepad 2 segurado): potência do modo lento; senão a normal
         double limite = TorretaConstantes.ATIRAR_ANDANDO ? trAnda : limiteRodas;
         rodaFrenteDireita.setPower(potenciaFrenteDireita * limite);
         rodaFrenteEsquerda.setPower(potenciaFrenteEsquerda * limite);

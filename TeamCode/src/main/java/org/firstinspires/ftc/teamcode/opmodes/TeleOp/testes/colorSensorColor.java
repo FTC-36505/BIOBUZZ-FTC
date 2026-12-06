@@ -1,12 +1,13 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testes;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.SwitchableLight;
 
-@TeleOp(name = "cores")
+@Disabled
 public class colorSensorColor extends OpMode {
 
     NormalizedColorSensor sensor;

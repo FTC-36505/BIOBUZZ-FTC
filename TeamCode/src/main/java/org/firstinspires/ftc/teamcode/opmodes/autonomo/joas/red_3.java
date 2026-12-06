@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.autonomo;
+package org.firstinspires.ftc.teamcode.opmodes.autonomo.joas;
 
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -9,11 +9,13 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.Posicoes;
+import org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.AutoBase;
 
 // Aliança VERMELHA. Torreta, pose salva e telemetria ficam na AutoBase.
-@Autonomous(name = "red_3", group = "Autonomous")
+@Disabled
 public class red_3 extends AutoBase {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();

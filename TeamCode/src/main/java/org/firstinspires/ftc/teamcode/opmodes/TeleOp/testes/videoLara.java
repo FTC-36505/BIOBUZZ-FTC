@@ -1,11 +1,12 @@
 package org.firstinspires.ftc.teamcode.opmodes.TeleOp.testes;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
-@TeleOp(name = "video-Lara")
+@Disabled
 public class videoLara extends OpMode {
 
     DcMotor fd, fe, td, te, tr;

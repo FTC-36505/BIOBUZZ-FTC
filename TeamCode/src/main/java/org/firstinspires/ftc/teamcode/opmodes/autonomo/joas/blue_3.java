@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.autonomo;
+package org.firstinspires.ftc.teamcode.opmodes.autonomo.joas;
 
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -9,39 +9,34 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.Posicoes;
+import org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.AutoBase;
 
 // Aliança AZUL. Torreta, pose salva e telemetria ficam na AutoBase.
-@Autonomous(name = "blue_2", group = "Autonomous")
-public class blue_2 extends AutoBase {
+@Disabled
+public class blue_3 extends AutoBase {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = Posicoes.BLUE_2;   // (133.75, 118.75, 270)
-    private final Pose path1 = poseFactory.of(133.75, 133.75, 270);
-    private final Pose point2Start = poseFactory.of(133.75, 133.75, 270);
-    private final Pose point2 = poseFactory.of(127.75, 43.75, 270);
-    private final Pose point2Control1 = poseFactory.of(88.3905, 78.7315, 0);
+    private final Pose start = Posicoes.BLUE_3;   // (79.75, 7.75, 90)
+    private final Pose path1 = poseFactory.of(127.75, 25.75, -10.6197);
+    private final Pose path1Control1 = poseFactory.of(79.75, 34.75, 0);
 
     @Override protected boolean azul() { return true; }
     @Override protected Pose inicio() { return start; }
-    @Override protected String nome() { return "blue_2"; }
+    @Override protected String nome() { return "blue_3"; }
 
     // Autonomous routine
     @Override
     protected Command rotina() {
         return sequential(
-                follow(follower, path1()),
-                follow(follower, path2())
+                follow(follower, path1())
         );
     }
 
     public Path path1() {
-        return Paths.line(start, path1).linear(start, path1);
-    }
-
-    public Path path2() {
-        return Paths.curve(point2Start, point2Control1, point2).linear(point2Start, point2);
+        return Paths.curve(start, path1Control1, path1).tangent();
     }
 }

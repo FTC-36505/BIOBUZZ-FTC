@@ -4,6 +4,7 @@ import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -29,7 +30,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *
  * A POSE RELATIVA zera sempre que você aperta Y (reset por software), mesmo que o setPose não funcione.
  */
-@TeleOp(name = "Teste Pods", group = "Teste")
+@Disabled
 public class TestePods extends OpMode {
 
     // ===== SINAIS DO DRIVE (troque 1 por -1 se algum teste acima falhar) =====
