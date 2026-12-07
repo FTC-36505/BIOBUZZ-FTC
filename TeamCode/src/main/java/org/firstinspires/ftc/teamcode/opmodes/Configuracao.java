@@ -32,6 +32,24 @@ public class Configuracao {
     // Os dois controles vibram faltando 10 s para acabar o TeleOp.
     public static boolean VIBRAR_FIM = true;
 
+    // ============================== SERVOS DA FLOWER (TeleOp e autos red-2 / Blue-2) ==============================
+
+    // Liga os 2 servos da flower. false = não usa (se ainda não estiverem montados).
+    // TeleOp: vão para a posição ATIVO enquanto segura o RB do gamepad 2.
+    // Autos: ATIVO do começo do pegaFlower até o fim do saiFlower.
+    public static boolean SERVOS_FLOWER = true;
+    // -----------------------------------------------------------------
+    // Nomes dos servos na configuração do robô (Configure Robot). Precisam ser IGUAIS.
+    public static String NOME_SERVO_FLOWER_DIREITA = "servo-flower-dir";
+    public static String NOME_SERVO_FLOWER_ESQUERDA = "servo-flower-esq";
+    // -----------------------------------------------------------------
+    // Posição de pegar (segurando o RB) e de repouso (solto).
+    public static double SERVO_FLOWER_ATIVO = 1;
+    public static double SERVO_FLOWER_REPOUSO = 0;
+    // -----------------------------------------------------------------
+    // Se o servo da esquerda girar para o lado errado (montado espelhado), coloque true.
+    public static boolean INVERTER_SERVO_FLOWER_ESQUERDA = false;
+
     // ============================== SHOOTER (FullBot, autos e reserva) ==============================
 
     // Corrige a potência do shooter pela bateria. false = setPower puro (como era antes).
@@ -76,6 +94,9 @@ public class Configuracao {
 
     // Mira sempre um pouco para o lado? Corrija aqui (graus). + = mais para a ESQUERDA, - = DIREITA.
     public static double AJUSTE_MIRA_GRAUS = 0;
+    // -----------------------------------------------------------------
+    // TeleOp: quanto cada aperto no L3 / R3 (apertar os analógicos do gamepad 1) muda a mira (graus).
+    public static double PASSO_AJUSTE_MIRA = 0.5;
 
     // ============================== SHOOTER ==============================
 
@@ -99,7 +120,7 @@ public class Configuracao {
     // Sem LB e sem Y (limita)
     public static double COMP_ESPERA = 0.25;
     // -----------------------------------------------------------------
-    // Y segurado: compressão manual
+    // LT (gatilho esquerdo do gamepad 1) segurado: compressão manual
     public static double COMP_Y = 0.6;
 
     // ============================== RODAS (TeleOp) ==============================
@@ -128,6 +149,12 @@ public class Configuracao {
     // Espera NO MÁXIMO isso o shooter acelerar antes de atirar (s).
     public static double AUTO_ESPERA_SHOOTER_S = 2.5;
     // -----------------------------------------------------------------
+    // Posição da compressão na hora do tiro nos autos (entra DEPOIS do shooter acelerar).
+    public static double AUTO_COMP_TIRO = 0.5;
+    // -----------------------------------------------------------------
+    // Espera depois de colocar a compressão, antes de começar os pulsos (ms). Tempo do servo chegar.
+    public static double AUTO_ESPERA_COMPRESSAO_MS = 300;
+    // -----------------------------------------------------------------
     // Cada pulso do intake ao atirar: tempo LIGADO (ms).
     public static double AUTO_PULSO_LIGADO_MS = 350;
     // -----------------------------------------------------------------
@@ -148,4 +175,12 @@ public class Configuracao {
     // -----------------------------------------------------------------
     // Velocidade no pegaFlower e no saiFlower: red-2 / Blue-2 (0.35 = 35%).
     public static double AUTO_VEL_FLOWER = 0.35;
+    // -----------------------------------------------------------------
+    // Red-1: ajuste da mira SÓ no 1º tiro (graus, somado ao AJUSTE_MIRA_GRAUS). Depois volta ao normal.
+    // - = mais para a DIREITA, + = mais para a ESQUERDA. 0 = sem ajuste.
+    public static double RED1_AJUSTE_PRIMEIRO_TIRO = -1;
+    // -----------------------------------------------------------------
+    // Blue-1: ajuste da mira SÓ no 1º tiro (graus, somado ao AJUSTE_MIRA_GRAUS). Depois volta ao normal.
+    // - = mais para a DIREITA, + = mais para a ESQUERDA. 0 = sem ajuste.
+    public static double BLUE1_AJUSTE_PRIMEIRO_TIRO = 1;
 }

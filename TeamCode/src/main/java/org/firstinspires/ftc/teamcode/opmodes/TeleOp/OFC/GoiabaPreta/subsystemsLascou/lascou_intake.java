@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.DEU_MERDA.subsystemsMerda;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.GoiabaPreta.subsystemsLascou;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;

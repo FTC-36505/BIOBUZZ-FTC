@@ -87,6 +87,7 @@ public class TorretaMotor {
     private double alvoAnguloAnterior = Double.NaN;
     private double taxaAlvo = 0;                  // com que velocidade esse ângulo está mudando (rad/s)
     private double distancia = Double.NaN;        // distância do eixo da torreta até o alvo
+    private double ajusteExtraGraus = 0;          // ajuste de mira só por um momento (ex.: 1º tiro de um auto)
 
     // velocidade do robô (para saber se está parado o suficiente para atirar)
     private double poseTempo = Double.NaN;
@@ -125,6 +126,12 @@ public class TorretaMotor {
             alvoAnguloAnterior = Double.NaN;  // evita pico no feedforward ao trocar de alvo
             taxaAlvo = 0;
         }
+    }
+
+    /** Ajuste de mira TEMPORÁRIO (graus), somado ao AJUSTE_MIRA_GRAUS. Volte para 0 depois.
+     *  Vale só para este OpMode: o próximo (ex.: o TeleOp) sempre começa sem ajuste extra. */
+    public void setAjusteExtra(double graus) {
+        ajusteExtraGraus = graus;
     }
 
     /** Define "aqui é a frente do robô" (alinhe a torreta antes de chamar). */
@@ -306,7 +313,8 @@ public class TorretaMotor {
         // Conta principal da mira:
         //   atan2(dy, dx) = direção do alvo no CAMPO;
         //   subtraindo o heading do robô, vira a direção em relação à FRENTE do robô (= ângulo da torreta).
-        alvoAngulo = wrap(Math.atan2(alvoY - my, alvoX - mx) - h + Math.toRadians(Configuracao.AJUSTE_MIRA_GRAUS));
+        alvoAngulo = wrap(Math.atan2(alvoY - my, alvoX - mx) - h
+                + Math.toRadians(Configuracao.AJUSTE_MIRA_GRAUS + ajusteExtraGraus));
         distancia = Math.hypot(alvoX - mx, alvoY - my);
         atualizarTaxaAlvo(dt);
     }

@@ -1,9 +1,9 @@
-package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.DEU_MERDA;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.GoiabaPreta;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.DEU_MERDA.subsystemsMerda.lascou_cmShooter;
-import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.DEU_MERDA.subsystemsMerda.lascou_intake;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.GoiabaPreta.subsystemsLascou.lascou_cmShooter;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.GoiabaPreta.subsystemsLascou.lascou_intake;
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.turret.TorretaTeleOp;
 
 /*

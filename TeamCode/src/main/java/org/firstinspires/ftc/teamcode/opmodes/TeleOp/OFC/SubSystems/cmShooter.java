@@ -21,9 +21,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * GAMEPAD 1 (segurando):
  *   RB          = shooter na potência escolhida (com Configuracao.AUMENTO_NECTAR no modo nectar) | solto: POT_ESPERA
  *   D-pad ↑ / ↓ = potência +PASSO / -PASSO (começa em Configuracao.POT_INICIAL)
- *   Y           = compressão Configuracao.COMP_Y
+ *   LT          = compressão Configuracao.COMP_Y (gatilho esquerdo segurado)
  *   LB          = compressão Configuracao.COMP_POLEN (ou Configuracao.COMP_NECTAR no modo nectar)
- *                 sem Y e sem LB: Configuracao.COMP_ESPERA
+ *                 sem LT e sem LB: Configuracao.COMP_ESPERA
  *   B           = intake interno ao contrário
  *   A           = intake interno puxando
  *
@@ -128,8 +128,8 @@ public class cmShooter {
             definirShooter(POT_ESPERA);
         }
 
-        // ---- 5. Y / LB: compressão ----
-        if (gamepad1.y) compressao.setPosition(Configuracao.COMP_Y);
+        // ---- 5. LT / LB: compressão ----
+        if (gamepad1.left_trigger > 0.5) compressao.setPosition(Configuracao.COMP_Y);   // LT segurado
         else if (gamepad1.left_bumper) compressao.setPosition(compNectar ? Configuracao.COMP_NECTAR : Configuracao.COMP_POLEN);
         else compressao.setPosition(Configuracao.COMP_ESPERA);
 

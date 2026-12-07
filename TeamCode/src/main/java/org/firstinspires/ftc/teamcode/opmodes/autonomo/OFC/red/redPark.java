@@ -108,9 +108,16 @@ public class redPark extends AutoBase {
         return instant(() -> {
             if (!shooterLigado) tempoShooter.reset();   // começa a contar a aceleração
             shooterLigado = true;
-            shooter.set(.72);
-            compres.setPosition(.5);
+            shooter.set(.72);   // a compressão NÃO vem junto: ela só entra na hora do tiro (comprimir)
         });
+    }
+
+    // Compressão de tiro: entra DEPOIS do shooter acelerar e um pouco ANTES dos pulsos
+    private Command comprimir() {
+        return sequential(
+                instant(() -> compres.setPosition(Configuracao.AUTO_COMP_TIRO)),
+                waitMs(Configuracao.AUTO_ESPERA_COMPRESSAO_MS)   // tempo do servo chegar antes de pulsar
+        );
     }
 
     private Command desShooter() {
@@ -144,12 +151,14 @@ public class redPark extends AutoBase {
         return sequential(passos);
     }
 
-    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira e pulsa
+    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira,
+    //        coloca a compressão e só então pulsa
     private Command atirar(int pulsos) {
         return sequential(
                 lgShooter(),
                 esperarShooter(),
                 esperarMira(),
+                comprimir(),
                 pulsar(pulsos)
         );
     }

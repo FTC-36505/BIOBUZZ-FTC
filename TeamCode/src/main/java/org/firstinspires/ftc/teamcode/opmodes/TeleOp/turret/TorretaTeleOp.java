@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.ServosFlower;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
@@ -50,8 +51,10 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *     (FullBot) LEFT_BUMPER segurar  = compressão (pólen ou nectar, pelo sensor)
  *     (FullBot) A segurar            = intake interno (alimenta o shooter)
  *     (FullBot) B segurar            = intake interno ao contrário
- *     (FullBot) Y segurar            = compressão em 0.6
- *     APERTAR OS DOIS ANALÓGICOS JUNTOS (L3 + R3) = liga/desliga a mira automática (torreta manual)
+ *     (FullBot) LT (gatilho esq.) segurar = compressão em 0.6
+ *     L3 (apertar o analógico ESQUERDO) = ajuste da mira +0.5° (mais para a ESQUERDA), a mira continua automática
+ *     R3 (apertar o analógico DIREITO)  = ajuste da mira -0.5° (mais para a DIREITA)
+ *     L3 + R3 JUNTOS     = liga/desliga a mira automática (torreta manual)
  *     analógico dir. X   = gira a torreta na mão (quando a mira está desligada ou sem pose)
  *     (FullBot) D-pad ↑ / ↓ = potência do lançador +0.02 / -0.02
  *     D-pad ←            = alvo MANUAL: alterna nectar <-> outro lado da hive
@@ -67,6 +70,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *     (FullBot) A        = liga/desliga o intake externo
  *     (FullBot) RIGHT_BUMPER segurar = intake externo (só enquanto segura)
  *                        + quase encostando numa FLOWER, o robô anda a 30%
+ *                        + os 2 servos da flower vão para a posição de pegar (soltou: voltam)
  *     (FullBot) B segurar = intake externo ao contrário
  */
 @TeleOp(name = "Torreta Motor TeleOp", group = "Torreta")
@@ -75,6 +79,7 @@ public class TorretaTeleOp extends OpMode {
     protected Follower follower;      // odometria + seguidor de caminhos do Pedro Pathing (aqui só usamos a pose)
     protected TorretaMotor torreta;   // a torreta (mira, controle e proteções)
     LimelightPose limelightPose;      // corrige a odometria com as AprilTags (veja a classe LimelightPose)
+    ServosFlower servosFlower;        // os 2 servos da flower (RB do gamepad 2)
 
     DcMotor rodaFrenteEsquerda, rodaFrenteDireita, rodaTrasEsquerda, rodaTrasDireita;
 
@@ -102,6 +107,11 @@ public class TorretaTeleOp extends OpMode {
     // para detectar o momento exato do aperto (o botão só conta na hora em que passa de solto para apertado)
     boolean miraAntes, dEsqAntes, dDirAntes, xAntes;
 
+    // ajuste da mira durante a partida (L3 / R3 do gamepad 1), em graus. Começa em 0 a cada TeleOp.
+    double ajusteMira = 0;
+    boolean l3Antes, r3Antes;      // L3 / R3 no ciclo anterior
+    boolean usouCombo = false;     // L3 + R3 foram apertados juntos (liga/desliga mira): não conta como ajuste
+
     final ElapsedTime relogio = new ElapsedTime();   // zerado no PLAY: conta o tempo do TeleOp
     double tempoAnterior = 0;
 
@@ -118,6 +128,7 @@ public class TorretaTeleOp extends OpMode {
         follower = Constants.create(hardwareMap);
         torreta = new TorretaMotor(hardwareMap);
         limelightPose = new LimelightPose(hardwareMap);
+        servosFlower = new ServosFlower(hardwareMap);
 
         // motores das rodas (mecanum): os nomes precisam ser iguais aos da configuração do robô
         rodaFrenteEsquerda = hardwareMap.get(DcMotor.class, "F-E");
@@ -210,6 +221,10 @@ public class TorretaTeleOp extends OpMode {
 
         // evita que um botão ainda apertado do init dispare algo no começo
         miraAntes = gamepad1.left_stick_button && gamepad1.right_stick_button;
+        l3Antes = gamepad1.left_stick_button;
+        r3Antes = gamepad1.right_stick_button;
+        usouCombo = l3Antes || r3Antes;   // botão ainda apertado do INIT: não conta
+        ajusteMira = 0;
         dEsqAntes = gamepad1.dpad_left;
         xAntes = gamepad2.x;
 
@@ -274,8 +289,11 @@ public class TorretaTeleOp extends OpMode {
         automaticoAntes = automatico;
 
         // atualiza a torreta (calcula a mira e manda a potência), roda as rodas e os outros subsistemas
+        torreta.setAjusteExtra(ajusteMira);   // ajuste dos gatilhos (somado ao AJUSTE_MIRA_GRAUS)
         torreta.atualizar(pose);
         rodar(dt);
+        // servos da flower: posição de pegar enquanto segura o RB do gamepad 2, repouso quando solta
+        servosFlower.ativar(gamepad2.right_bumper);
         subsistemas();   // gancho para classes filhas (ex.: FullBot com shooter e intake)
 
         // ===== TELEMETRIA DA PARTIDA: só o essencial =====
@@ -287,6 +305,7 @@ public class TorretaTeleOp extends OpMode {
         if (!poseConhecida) telemetry.addLine("SEM POSE: encoste no canto e aperte X (gamepad 2)");
         if (!alvoAutomatico) telemetry.addData("Alvo MANUAL", ponto == 0 ? "nectar" : "outro lado da hive");
         if (!mirarLigado) telemetry.addLine("MIRA DESLIGADA (L3 + R3 liga)");
+        if (ajusteMira != 0) telemetry.addData("Ajuste mira", "%+.1f°  [L3 / R3]", ajusteMira);
         limelightPose.telemetria(telemetry);   // só aparece com LimelightPose.MOSTRAR_TESTE/CORRIGIR
         telemetry.update();
     }
@@ -312,6 +331,19 @@ public class TorretaTeleOp extends OpMode {
     // ===================== ESCOLHAS NA PARTIDA =====================
 
     void escolhas() {
+        // L3 / R3 (apertar os analógicos do gamepad 1):
+        //   só L3 = mira +PASSO (esquerda) | só R3 = mira -PASSO (direita) | L3 + R3 juntos = liga/desliga a mira
+        // O ajuste conta quando SOLTA o botão: assim, apertar os dois juntos (liga/desliga a mira)
+        // não mexe no ajuste sem querer.
+        boolean l3 = gamepad1.left_stick_button;
+        boolean r3 = gamepad1.right_stick_button;
+        if (l3 && r3) usouCombo = true;
+        if (!l3 && l3Antes && !usouCombo) ajusteMira += Configuracao.PASSO_AJUSTE_MIRA;   // soltou o L3
+        if (!r3 && r3Antes && !usouCombo) ajusteMira -= Configuracao.PASSO_AJUSTE_MIRA;   // soltou o R3
+        if (!l3 && !r3) usouCombo = false;   // soltou os dois: pronto para o próximo aperto
+        l3Antes = l3;
+        r3Antes = r3;
+
         // D-pad esquerda: alvo manual, alterna nectar <-> outro lado da hive
         // (D-pad cima/baixo agora é a potência do lançador, no cmShooter)
         if (gamepad1.dpad_left && !dEsqAntes) {
@@ -352,9 +384,10 @@ public class TorretaTeleOp extends OpMode {
     // ---- PROTEÇÃO DA HIVE: não deixa o robô bater nas laterais da hive (precisa da pose) ----
     // O meio fica LIVRE: o robô pode passar por baixo da hive, entre as duas laterais.
     // Obstáculos (retângulos no campo, em polegadas, do Pedro Pathing Visualizer): {xMin, xMax, yMin, yMax}
+    // (retângulo em volta dos pontos marcados no Visualizer, arredondado para FORA = um pouco mais seguro)
     public static double[][] OBSTACULOS = {
-            {46.0, 48.6, 50.0, 91.4},   // lateral da hive VERMELHA
-            {93.9, 96.5, 50.0, 91.4},   // lateral da hive AZUL
+            {43.94, 49.17, 46.44, 96.83},   // lateral da hive VERMELHA
+            {92.59, 98.00, 46.26, 95.14},   // lateral da hive AZUL
     };
     // o robô é tratado como um círculo: distância do centro do chassi até o ponto MAIS LONGE do robô
     // (canto do chassi, ou intake/torreta se sobrarem para fora). Meçam e ajustem.

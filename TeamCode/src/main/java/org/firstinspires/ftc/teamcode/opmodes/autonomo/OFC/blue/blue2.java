@@ -25,6 +25,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.Lancador;
+import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.ServosFlower;
 import org.firstinspires.ftc.teamcode.opmodes.autonomo.OFC.AutoBase;
 
 // A limelight procura um alvo por até Configuracao.AUTO_PROCURA_2_S (o shooter já vai acelerando enquanto isso):
@@ -38,6 +39,7 @@ public class blue2 extends AutoBase {
 
     DcMotor intakeEx, intakeIn;
     Lancador shooter;            // shooter por velocidade (veja a classe Lancador)
+    ServosFlower servosFlower;   // os 2 servos que pegam na flower
     Servo compres;
     Limelight3A limelight;
 
@@ -71,6 +73,7 @@ public class blue2 extends AutoBase {
         intakeIn.setPower(0);
         intakeEx.setPower(0);
         limelight.stop();
+        servosFlower.ativar(false);
     }
 
     @Override protected void aCadaCiclo() {
@@ -118,9 +121,16 @@ public class blue2 extends AutoBase {
         return instant(() -> {
             if (!shooterLigado) tempoShooter.reset();   // começa a contar a aceleração
             shooterLigado = true;
-            shooter.set(.72);
-            compres.setPosition(.5);
+            shooter.set(.72);   // a compressão NÃO vem junto: ela só entra na hora do tiro (comprimir)
         });
+    }
+
+    // Compressão de tiro: entra DEPOIS do shooter acelerar e um pouco ANTES dos pulsos
+    private Command comprimir() {
+        return sequential(
+                instant(() -> compres.setPosition(Configuracao.AUTO_COMP_TIRO)),
+                waitMs(Configuracao.AUTO_ESPERA_COMPRESSAO_MS)   // tempo do servo chegar antes de pulsar
+        );
     }
 
     private Command desShooter() {
@@ -154,12 +164,14 @@ public class blue2 extends AutoBase {
         return sequential(passos);
     }
 
-    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira e pulsa
+    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira,
+    //        coloca a compressão e só então pulsa
     private Command atirar(int pulsos) {
         return sequential(
                 lgShooter(),
                 esperarShooter(),
                 esperarMira(),
+                comprimir(),
                 pulsar(pulsos)
         );
     }
@@ -179,10 +191,12 @@ public class blue2 extends AutoBase {
                 atirar(4),                        // shooter já acelerou durante a procura
                 desShooter(),
                 follow(follower, flower()),
+                instant(() -> servosFlower.ativar(true)),    // servos da flower: posição de pegar
                 follow(follower, pegaFlower()),
                 waitMs(Configuracao.AUTO_COLETA_MS),
                 lgShooter(),                      // acelera durante o sai + atira2
                 follow(follower, saiFlower()),
+                instant(() -> servosFlower.ativar(false)),   // servos da flower: voltam
                 follow(follower, atira2()),
                 atirar(5),
                 desShooter(),
@@ -217,6 +231,8 @@ public class blue2 extends AutoBase {
         intakeEx = hardwareMap.get(DcMotor.class, "intake-externo");
         intakeIn = hardwareMap.get(DcMotor.class, "intake-interno");
         shooter = new Lancador(hardwareMap);
+        servosFlower = new ServosFlower(hardwareMap);
+        servosFlower.ativar(false);
         compres = hardwareMap.get(Servo.class, "compressao");
 
         limelight = hardwareMap.get(Limelight3A.class, "limelight");

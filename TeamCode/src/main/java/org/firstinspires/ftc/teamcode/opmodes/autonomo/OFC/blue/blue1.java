@@ -116,9 +116,16 @@ public class blue1 extends AutoBase {
         return instant(() -> {
             if (!shooterLigado) tempoShooter.reset();   // começa a contar a aceleração
             shooterLigado = true;
-            shooter.set(.72);
-            compres.setPosition(.5);
+            shooter.set(.72);   // a compressão NÃO vem junto: ela só entra na hora do tiro (comprimir)
         });
+    }
+
+    // Compressão de tiro: entra DEPOIS do shooter acelerar e um pouco ANTES dos pulsos
+    private Command comprimir() {
+        return sequential(
+                instant(() -> compres.setPosition(Configuracao.AUTO_COMP_TIRO)),
+                waitMs(Configuracao.AUTO_ESPERA_COMPRESSAO_MS)   // tempo do servo chegar antes de pulsar
+        );
     }
 
     private Command desShooter() {
@@ -152,12 +159,14 @@ public class blue1 extends AutoBase {
         return sequential(passos);
     }
 
-    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira e pulsa
+    // ATIRA: liga o shooter (se estiver desligado), espera acelerar, espera a mira,
+    //        coloca a compressão e só então pulsa
     private Command atirar(int pulsos) {
         return sequential(
                 lgShooter(),
                 esperarShooter(),
                 esperarMira(),
+                comprimir(),
                 pulsar(pulsos)
         );
     }
@@ -177,7 +186,10 @@ public class blue1 extends AutoBase {
 
         return sequential(
                 lgLime(),
-                atirar(5),                        // 1º tiro, do lugar de partida
+                // 1º tiro, do lugar de partida, com o ajuste de mira só dele
+                instant(() -> torreta.setAjusteExtra(Configuracao.BLUE1_AJUSTE_PRIMEIRO_TIRO)),
+                atirar(5),
+                instant(() -> torreta.setAjusteExtra(0)),   // volta a mira ao normal
                 follow(follower, garden()),       // (o shooter continua ligado)
                 lime(),
                 follow(follower, atira2()),

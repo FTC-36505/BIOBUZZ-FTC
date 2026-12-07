@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.DEU_MERDA.subsystemsMerda;
+package org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.GoiabaPreta.subsystemsLascou;
 
 import org.firstinspires.ftc.teamcode.opmodes.Configuracao;
 
@@ -22,8 +22,8 @@ import org.firstinspires.ftc.teamcode.opmodes.TeleOp.OFC.SubSystems.Lancador;
  *   RB          = shooter na potência escolhida     | solto: POT_ESPERA
  *   D-pad ↑ / ↓ = potência +0.02 / -0.02
  *   LB          = compressão pólen (ou nectar, se o sensor viu nectar da aliança)
- *   Y           = compressão Configuracao.COMP_Y
- *                 sem LB e sem Y: Configuracao.COMP_ESPERA
+ *   LT          = compressão Configuracao.COMP_Y (gatilho esquerdo segurado)
+ *                 sem LB e sem LT: Configuracao.COMP_ESPERA
  *   A           = intake interno puxando
  *   B           = intake interno ao contrário
  *
@@ -117,11 +117,11 @@ public class lascou_cmShooter {
         if (gamepad1.right_bumper) shooter(potencia);
         else shooter(POT_ESPERA);
 
-        // ---- 5. compressão (Y, LB) ----
+        // ---- 5. compressão (LT, LB) ----
         if (gamepad1.left_bumper && nectarAlianca) nectarNoTiro = true;
         if (!gamepad1.left_bumper) nectarNoTiro = false;
 
-        if (gamepad1.y) compressao.setPosition(Configuracao.COMP_Y);
+        if (gamepad1.left_trigger > 0.5) compressao.setPosition(Configuracao.COMP_Y);   // LT segurado
         else if (gamepad1.left_bumper && nectarNoTiro) compressao.setPosition(Configuracao.COMP_NECTAR);
         else if (gamepad1.left_bumper) compressao.setPosition(Configuracao.COMP_POLEN);
         else compressao.setPosition(Configuracao.COMP_ESPERA);
